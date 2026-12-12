@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.auth-page { min-height: 100vh; background: var(--bg,#f8fafc); }
+.auth-split { display: flex; min-height: 100vh; }
+.auth-panel-left { flex: 1; background: linear-gradient(135deg,#1e3a8a,#2563eb); color: #fff; padding: 2rem; display: flex; flex-direction: column; justify-content: space-between; background-size: cover; background-position: center; }
+.auth-panel-right { flex: 1; max-width: 520px; padding: 3rem 2rem; background: #fff; display: flex; flex-direction: column; justify-content: center; }
+.auth-panel-title { font-size: 1.8rem; font-weight: 900; margin-bottom: 0.5rem; }
+.auth-panel-sub { opacity: 0.85; }
+.auth-panel-features { list-style: none; padding: 0; margin: 1rem 0; }
+.auth-panel-features li { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; }
+.auth-feat-icon { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.auth-panel-badge { font-size: 0.75rem; opacity: 0.8; }
+.auth-field { margin-bottom: 1rem; }
+.auth-field label { display: block; font-weight: 600; margin-bottom: 0.3rem; font-size: 0.85rem; }
+.auth-pw-wrap { position: relative; }
+.btn-auth-submit { width: 100%; padding: 0.75rem; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
+.auth-bottom-link { text-align: center; margin-top: 1rem; font-size: 0.85rem; }
+
+:root {}

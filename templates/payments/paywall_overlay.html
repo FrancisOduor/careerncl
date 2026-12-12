@@ -1,0 +1,268 @@
+{% load static %}
+{% comment %}
+  Reusable paywall overlay.
+  Required context: total_count, gate_feature, gate_price, gate_items (list of strings),
+                    gate_headline (optional), gate_subtext (optional)
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'css/payments.css' %}">
+
+<div class="pay-overlay pay-scope" id="pw-overlay">
+    <div class="pay-card" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+        <div class="pay-card-head">
+            <h2 class="pay-card-title" id="pw-title">Make a payment</h2>
+            <span class="pay-card-secure"><i class="fas fa-lock"></i> Secure checkout</span>
+        </div>
+
+        <div class="pay-body">
+            <div class="pay-lead">
+                <div class="pay-lead-count">{{ total_count }} Course{{ total_count|pluralize }} found</div>
+                <div class="pay-lead-sub">
+                    {% if gate_subtext %}{{ gate_subtext }}{% else %}We've checked every university, KMTC, TVET &amp; TTC in Kenya against your grades. Your results are ready.{% endif %}
+                </div>
+            </div>
+
+            <div class="pay-alert pay-alert--warn" id="pw-resume" role="status" hidden>
+                <div id="pw-resume-text">You started a payment earlier that we haven't confirmed yet.</div>
+                <button type="button" class="pay-btn pay-btn--secondary pay-btn--sm" id="pw-resume-btn"><i class="fas fa-search"></i> Already paid? Check it now</button>
+            </div>
+
+            <!-- Phone step -->
+            <div class="pay-state pay-active" id="pw-step-phone">
+                <p class="pay-section">Payment summary</p>
+                <dl class="pay-summary">
+                    <div class="pay-summary-row"><dt>Service</dt><dd>Unlock these results</dd></div>
+                    <div class="pay-summary-row"><dt>Payment method</dt><dd>M-Pesa</dd></div>
+                    <div class="pay-summary-row pay-summary-total"><dt>Total payable</dt><dd>KES {{ gate_price }}</dd></div>
+                </dl>
+
+                <p class="pay-section">What's included</p>
+                <ul class="pay-list">
+                    {% for item in gate_items %}<li><i class="fas fa-check"></i><span>{{ item }}</span></li>{% endfor %}
+                </ul>
+
+                <ol class="pay-steps" aria-label="How payment works">
+                    <li>Enter your M-Pesa number</li>
+                    <li>Enter your PIN on the prompt that appears on your phone</li>
+                    <li>Your results unlock here automatically</li>
+                </ol>
+
+                <div class="pay-alert pay-alert--err" id="pw-err" role="alert"></div>
+                <label for="pw-phone" class="pay-label">M-Pesa phone number</label>
+                <div class="pay-field">
+                    <span class="pay-prefix">+254</span>
+                    <input type="tel" id="pw-phone" class="pay-input"
+                           placeholder="712 345 678" maxlength="16" inputmode="tel" autocomplete="tel-national"
+                           value="{{ request.user.phone_number|default:'' }}">
+                </div>
+                <div class="pay-hint">Typing 0712&hellip; or 0112&hellip; works too.</div>
+                <button class="pay-btn" id="pw-btn"><i class="fas fa-lock"></i> Pay KES {{ gate_price }}</button>
+                <div class="pay-assure">
+                    <span><i class="fas fa-shield-alt"></i>Secure M-Pesa payment</span>
+                    <span><i class="fas fa-ban"></i>No subscription</span>
+                </div>
+            </div>
+
+            <!-- Waiting step -->
+            <div class="pay-state" id="pw-step-waiting">
+                <div class="pay-status">
+                    <div class="pay-status-icon"><i class="fas fa-mobile-alt"></i></div>
+                    <div class="pay-status-title">Check your phone</div>
+                    <div class="pay-status-sub">An M-Pesa prompt was sent to <b id="pw-sent-to"></b>. Enter your PIN to complete the payment.<br>Waiting for confirmation<span id="pw-dots">.</span></div>
+                </div>
+                <div class="pay-tips">
+                    <div class="pay-tips-title">No prompt?</div>
+                    Make sure your phone is on and unlocked. The prompt expires after about a minute &mdash;
+                    <a id="pw-resend" role="button" tabindex="0">send a new one</a>.
+                    <div class="pay-tips-note">Already entered your PIN? Just wait &mdash; this updates by itself. Don't pay twice.</div>
+                </div>
+            </div>
+
+            <!-- Success step -->
+            <div class="pay-state" id="pw-step-success">
+                <div class="pay-status">
+                    <div class="pay-status-icon pay-status-icon--ok"><i class="fas fa-check"></i></div>
+                    <div class="pay-status-title">Payment confirmed</div>
+                    <div class="pay-status-sub">Unlocking your results now&hellip;</div>
+                </div>
+            </div>
+
+            <!-- Failed step -->
+            <div class="pay-state" id="pw-step-failed">
+                <div class="pay-status">
+                    <div class="pay-status-icon pay-status-icon--err"><i class="fas fa-times"></i></div>
+                    <div class="pay-status-title">Payment not completed</div>
+                    <div class="pay-status-sub" id="pw-failed-sub">The M-Pesa prompt was cancelled, timed out, or the PIN wasn't entered. No money was taken.</div>
+                    <div class="pay-btn-row"><button class="pay-btn pay-btn--sm" onclick="pwReset()"><i class="fas fa-redo"></i> Try again</button></div>
+                </div>
+            </div>
+
+            <!-- Timeout step -->
+            <div class="pay-state" id="pw-step-timeout">
+                <div class="pay-status">
+                    <div class="pay-status-icon pay-status-icon--warn"><i class="fas fa-hourglass-half"></i></div>
+                    <div class="pay-status-title">Still processing</div>
+                    <div class="pay-status-sub" id="pw-timeout-sub">If you entered your M-Pesa PIN, your payment may have gone through but confirmation is delayed. Tap Verify, or enter the code from your M-Pesa SMS below.</div>
+                    <div class="pay-btn-row">
+                        <button class="pay-btn pay-btn--sm" id="pw-verify-btn" onclick="pwVerify()"><i class="fas fa-search"></i> Verify payment</button>
+                        <button class="pay-btn pay-btn--secondary pay-btn--sm" onclick="pwReset()"><i class="fas fa-redo"></i> Pay again</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Checking step -->
+            <div class="pay-state" id="pw-step-checking">
+                <div class="pay-status">
+                    <div class="pay-status-icon"><i class="fas fa-search"></i></div>
+                    <div class="pay-status-title">Checking&hellip;</div>
+                    <div class="pay-status-sub">Looking up your payment with M-Pesa.</div>
+                </div>
+            </div>
+
+            {% include "payments/_payment_help.html" with feature=gate_feature %}
+
+            <button type="button" class="pay-later" id="pw-later">Maybe later (results will stay blurred)</button>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'js/payment_polling.js' %}"></script>
+<script>
+(function(){
+    var FEATURE   = "{{ gate_feature }}";
+    var CSRF      = "{{ csrf_token }}";
+    var BTN_HTML  = '<i class="fas fa-lock"></i> Pay KES {{ gate_price }}';
+    var done      = false;
+
+    function pwUnlocked(){
+        if(done) return;
+        done = true;
+        pwState('success');
+        setTimeout(function(){ location.reload(); }, 1500);
+    }
+
+    var poller = createPaymentPoller({
+        feature: FEATURE,
+        initiateUrl: "{% url 'payments:initiate_payment' %}",
+        csrfToken: CSRF,
+        state: pwState,
+        onDots: function(){
+            var dotsEl = document.getElementById('pw-dots');
+            if(dotsEl) dotsEl.textContent = dotsEl.textContent.length >= 3 ? '.' : dotsEl.textContent+'.';
+        },
+        onSuccess: pwUnlocked,
+        onFailed: function(){},
+        onTimeout: function(){}
+    });
+
+    document.getElementById('pw-btn').addEventListener('click', pwPay);
+    document.getElementById('pw-phone').addEventListener('keydown', function(e){ if(e.key === 'Enter') pwPay(); });
+    document.getElementById('pw-later').addEventListener('click', function(){
+        document.getElementById('pw-overlay').style.display = 'none';
+        var main = document.getElementById('pw-main-content');
+        if(main) main.style.filter = 'blur(3px) brightness(0.7)';
+    });
+    document.getElementById('pw-resend').addEventListener('click', function(){ pwReset(); pwPay(); });
+
+    // The "Paid but still locked?" panel verified a code
+    document.addEventListener('payment:unlocked', function(e){
+        e.preventDefault();
+        poller.clear();
+        pwUnlocked();
+    });
+
+    // Pre-fill from saved profile number, cleaned to the 9-digit local form
+    (function(){
+        var phoneEl = document.getElementById('pw-phone');
+        var clean = poller.normalizePhone(phoneEl.value);
+        phoneEl.value = clean || '';
+    })();
+
+    // Earlier payment we never confirmed (tab closed, webhook late, etc.)
+    (async function(){
+        try{
+            var r = await fetch('/payments/pending/?feature='+encodeURIComponent(FEATURE), {credentials:'same-origin'});
+            var d = await r.json();
+            if(!d.found) return;
+            poller.setCurrentPaymentId(d.payment_id);
+            var box = document.getElementById('pw-resume');
+            var btn = document.getElementById('pw-resume-btn');
+            if(d.under_review){
+                document.getElementById('pw-resume-text').textContent = 'We received your M-Pesa code ' + (d.mpesa_code || '') + ' and our team is confirming it. You will get an email once your results are unlocked. No need to pay again.';
+                btn.hidden = true;
+            }
+            box.hidden = false;
+            btn.addEventListener('click', function(){ box.hidden = true; pwVerify(); });
+        }catch(e){}
+    })();
+
+    async function pwPay(){
+        var err = document.getElementById('pw-err');
+        var btn = document.getElementById('pw-btn');
+        var phoneVal = document.getElementById('pw-phone').value;
+        var nine = poller.normalizePhone(phoneVal);
+        if(nine) document.getElementById('pw-sent-to').textContent = '0' + nine.slice(0,3) + ' ' + nine.slice(3,6) + ' ' + nine.slice(6);
+        await poller.pay(phoneVal, {
+            onInvalidPhone: function(){
+                err.textContent = 'That number doesn\'t look right. Enter a Safaricom number like 0712 345 678 or 0112 345 678.';
+                err.style.display = 'block';
+            },
+            onSending: function(){
+                err.style.display = 'none';
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>&nbsp;Sending M-Pesa prompt&hellip;';
+            },
+            onInitiated: function(){ document.getElementById('pw-resume').hidden = true; },
+            onAlreadyUnlocked: function(){ location.reload(); },
+            onResumePending: function(){ document.getElementById('pw-resume').hidden = true; },
+            onError: function(message){
+                pwState('phone');
+                err.textContent = message;
+                err.style.display = 'block';
+                btn.disabled = false;
+                btn.innerHTML = BTN_HTML;
+            }
+        });
+    }
+
+    window.pwVerify = async function(){
+        var paymentId = poller.getCurrentPaymentId();
+        if(!paymentId){
+            document.getElementById('pw-timeout-sub').textContent = 'No payment found yet. If money left your M-Pesa, enter the code from your SMS in "Paid but still locked?" below.';
+            pwState('timeout');
+            return;
+        }
+        await poller.verifyById(paymentId, {
+            onStillPending: function(message){
+                document.getElementById('pw-timeout-sub').textContent = message || 'Payment still processing. Please wait a few minutes and try again.';
+            },
+            onFailedMessage: function(message){
+                if(message) document.getElementById('pw-failed-sub').textContent = message;
+            },
+            onNetworkError: function(){
+                document.getElementById('pw-timeout-sub').textContent = 'Could not reach the server. Please check your internet and try again.';
+            }
+        });
+    };
+
+    function pwState(s){
+        ['phone','waiting','success','failed','timeout','checking'].forEach(function(x){
+            var el = document.getElementById('pw-step-'+x);
+            if(el){ el.classList.remove('pay-active'); }
+        });
+        var t = document.getElementById('pw-step-'+s);
+        if(t) t.classList.add('pay-active');
+        var help = document.querySelector('#pw-overlay .pay-help');
+        if(help){
+            help.style.display = (s === 'success' || s === 'checking') ? 'none' : '';
+            if(s === 'timeout' || s === 'failed') help.open = true;
+        }
+    }
+    window.pwReset = function(){
+        poller.clear();
+        var btn = document.getElementById('pw-btn');
+        btn.disabled = false;
+        btn.innerHTML = BTN_HTML;
+        pwState('phone');
+    };
+})();
+</script>

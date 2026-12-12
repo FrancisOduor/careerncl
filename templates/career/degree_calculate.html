@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Calculate KCSE Cluster Points: Free KUCCPS Calculator | CareerNext{% endblock %}
+
+{% block meta %}<meta name="description" content="Enter your KCSE grades and instantly get your cluster points for all 18 KUCCPS clusters, the same formula KUCCPS uses for university placement, then see which degree courses you qualify for.">{% endblock %}
+
+{% block content %}
+
+
+<style>
+.step-bar {
+    position: sticky; top: 56px; z-index: 200;
+    background: #fff; border-bottom: 1px solid #e2e8f0;
+    padding: 0.6rem 1.25rem;
+    display: flex; align-items: center; gap: 0.75rem;
+    box-shadow: 0 2px 12px rgba(30,58,138,0.08);
+}
+.sb-pathway {
+    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    background: #eff6ff; border: 1px solid #bfdbfe;
+    color: #1d4ed8; border-radius: 20px; padding: 3px 12px;
+}
+.sb-steps { display: flex; align-items: center; gap: 6px; margin-left: 4px; }
+.sb-dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 800;
+    border: 1.5px solid #d1d5db; color: #9ca3af;
+}
+.sb-dot.active { background: #1e3a8a; border-color: #1e3a8a; color: #fff; box-shadow: 0 0 0 3px rgba(30,58,138,0.15); }
+.sb-dot.done   { background: #16a34a; border-color: #16a34a; color: #fff; }
+.sb-line { width: 28px; height: 1.5px; background: #e2e8f0; }
+.sb-lbl { font-size: 0.7rem; font-weight: 600; color: #94a3b8; }
+.sb-spacer { flex: 1; }
+.sb-counter {
+    font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px;
+    border: 1.5px solid #e2e8f0; color: #94a3b8; background: #f8fafc;
+    transition: all 0.25s; white-space: nowrap;
+}
+.sb-counter.ready { border-color: #86efac; color: #16a34a; background: #f0fdf4; }
+.sb-progress { height: 3px; background: #e2e8f0; }
+.sb-progress-fill { height: 100%; width: 0%; background: #1e3a8a; transition: width 0.4s ease; }
+
+.lce-page { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 6rem; }
+
+.lce-head {
+    background: #fff; border: 1.5px solid #e2e8f0;
+    border-radius: 16px; padding: 1.5rem 1.5rem 1.25rem; margin-bottom: 1.25rem;
+    box-shadow: 0 1px 8px rgba(30,58,138,0.07);
+}
+.lce-head h1 { font-size: 1.2rem; font-weight: 800; color: #1e293b; margin: 0 0 0.35rem; }
+.lce-head p  { font-size: 0.83rem; color: #64748b; margin: 0; line-height: 1.55; }
+
+.lce-alert {
+    border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 1rem;
+    font-size: 0.84rem; display: flex; gap: 0.6rem; align-items: flex-start;
+}
+.lce-alert.danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+.acc-section {
+    background: #fff; border: 1.5px solid #e2e8f0;
+    border-radius: 14px; overflow: hidden; margin-bottom: 0.85rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 6px rgba(30,58,138,0.05);
+}
+.acc-section.has-values { border-color: #93c5fd; box-shadow: 0 2px 12px rgba(37,99,235,0.1); }
+.acc-header {
+    width: 100%; background: none; border: none; padding: 1.1rem 1.25rem;
+    display: flex; align-items: center; gap: 0.75rem;
+    cursor: pointer; text-align: left; transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+.acc-header:hover { background: #f8fafc; }
+.acc-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0; }
+.acc-title { font-size: 0.95rem; font-weight: 700; color: #1e293b; }
+.acc-badge { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 5px; flex-shrink: 0; margin-left: 2px; }
+.acc-badge.opt { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.acc-count { font-size: 0.7rem; font-weight: 700; color: #16a34a; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 1px 8px; display: none; }
+.acc-count.visible { display: inline; }
+.acc-spacer { flex: 1; }
+.acc-chevron { font-size: 0.9rem; color: #94a3b8; transition: transform 0.3s, color 0.2s; flex-shrink: 0; }
+.acc-header.expanded .acc-chevron { transform: rotate(180deg); color: #475569; }
+.acc-body { max-height: 0; overflow: hidden; transition: max-height 0.38s cubic-bezier(0.4,0,0.2,1); }
+.acc-body.open { max-height: 2000px; }
+
+.acc-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; border-top: 1px solid #f1f5f9; transition: background 0.15s; }
+.acc-row:hover { background: #f8fafc; }
+.acc-row.filled { background: #eff6ff; }
+.row-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; background: #f1f5f9; color: #94a3b8; transition: all 0.2s; }
+.acc-row.filled .row-icon { background: #dbeafe; color: #2563eb; }
+.row-name { flex: 1; font-size: 0.86rem; font-weight: 600; color: #374151; line-height: 1.3; }
+.acc-title { display: inline-flex; align-items: center; gap: 0.45rem; }
+.acc-row.filled .row-name { color: #1e293b; font-weight: 700; }
+.req-pill { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 5px; padding: 1px 6px; flex-shrink: 0; }
+
+.lce-select {
+    border: 1.5px solid #d1d5db; border-radius: 8px; background: #fff; color: #1e293b;
+    font-size: 0.82rem; font-weight: 600; padding: 7px 30px 7px 10px;
+    cursor: pointer; min-width: 82px; box-shadow: none;
+    -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='%2364748b' viewBox='0 0 16 16'%3e%3cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat; background-position: right 8px center; background-size: 10px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.lce-select:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); outline: none; }
+.lce-select.has-value { border-color: #93c5fd; background-color: #eff6ff; color: #1d4ed8; }
+
+.lce-continue-wrap {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 300;
+    background: #fff; border-top: 1px solid #e2e8f0;
+    padding: 0.9rem 1.5rem; display: flex; align-items: center; gap: 1rem;
+    box-shadow: 0 -4px 20px rgba(30,58,138,0.1);
+}
+.lce-footer-info { flex: 1; min-width: 0; }
+.lce-footer-title { font-size: 0.82rem; font-weight: 600; color: #64748b; }
+.lce-footer-title strong { color: #1e293b; }
+.lce-btn-back {
+    font-size: 0.82rem; font-weight: 600; color: #64748b; text-decoration: none;
+    padding: 0.55rem 1rem; border-radius: 10px; border: 1.5px solid #e2e8f0;
+    background: #f8fafc; transition: all 0.2s; flex-shrink: 0;
+    display: flex; align-items: center; gap: 0.35rem;
+}
+.lce-btn-back:hover { color: #1e293b; border-color: #94a3b8; background: #f1f5f9; text-decoration: none; }
+.lce-btn-continue {
+    background: #1e3a8a;
+    color: #fff; border: none; border-radius: 12px;
+    padding: 0.7rem 1.75rem; font-weight: 800; font-size: 0.92rem;
+    cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+    display: flex; align-items: center; gap: 0.5rem;
+    box-shadow: 0 4px 16px rgba(30,58,138,0.35);
+}
+.lce-btn-continue:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(30,58,138,0.45); }
+/* pointer-events:none lets taps on the disabled button reach the footer,
+   which explains what's still missing */
+.lce-btn-continue:disabled { background: #e2e8f0; color: #94a3b8; box-shadow: none; cursor: not-allowed; transform: none; pointer-events: none; }
+
+/* "why can't I continue?" feedback */
+@keyframes lce-shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-5px)} 40%,80%{transform:translateX(5px)} }
+.lce-footer-title.note-flash { color: #dc2626; animation: lce-shake 0.4s; }
+.lce-footer-title.note-flash strong { color: #dc2626; }
+.acc-row.row-missing { background: #fef2f2; }
+.acc-row.row-missing .lce-select { border-color: #f87171; box-shadow: 0 0 0 3px rgba(239,68,68,0.15); }
+
+@media (max-width: 480px) { .lce-continue-wrap { flex-wrap: wrap; } }
+
+/* Dark mode: page-local light palette mapped to One UI tokens */
+body.dark .step-bar { background: var(--surface); border-bottom-color: var(--border); }
+body.dark .sb-pathway { background: rgba(92,157,255,0.14); border-color: rgba(92,157,255,0.45); color: var(--primary-light); }
+body.dark .sb-dot { border-color: var(--border); }
+body.dark .sb-line { background: var(--surface-2); }
+body.dark .sb-counter { border-color: transparent; background: var(--surface-2); }
+body.dark .sb-counter.ready { border-color: rgba(52,199,89,0.6); background: rgba(52,199,89,0.14); color: #5fd88a; }
+body.dark .sb-progress { background: var(--surface-2); }
+body.dark .lce-head { background: var(--surface); border-color: transparent; }
+body.dark .lce-head h1 { color: var(--text); }
+body.dark .lce-head p { color: var(--text-2); }
+body.dark .lce-alert.danger { background: rgba(255,69,58,0.15); border-color: rgba(255,69,58,0.45); color: #ff8a80; }
+body.dark .acc-section { background: var(--surface); border-color: transparent; }
+body.dark .acc-section.has-values { border-color: rgba(92,157,255,0.6); }
+body.dark .acc-header:hover { background: var(--surface-2); }
+body.dark .acc-title { color: var(--text); }
+body.dark .acc-badge.opt { background: var(--surface-2); border-color: transparent; color: var(--text-2); }
+body.dark .acc-count { background: rgba(52,199,89,0.14); border-color: rgba(52,199,89,0.45); color: #5fd88a; }
+body.dark .acc-header.expanded .acc-chevron { color: var(--text-2); }
+body.dark .acc-row { border-top-color: var(--border); }
+body.dark .acc-row:hover { background: var(--surface-2); }
+body.dark .acc-row.filled { background: rgba(92,157,255,0.14); }
+body.dark .row-icon { background: var(--surface-2); }
+body.dark .acc-row.filled .row-icon { background: rgba(92,157,255,0.14); color: var(--primary-light); }
+body.dark .row-name { color: var(--text); }
+body.dark .acc-row.filled .row-name { color: var(--text); }
+body.dark .req-pill { background: rgba(255,69,58,0.15); border-color: rgba(255,69,58,0.45); color: #ff8a80; }
+body.dark .lce-select { border-color: var(--border); background: var(--surface); color: var(--text); }
+body.dark .lce-select.has-value { border-color: rgba(92,157,255,0.6); background-color: rgba(92,157,255,0.14); color: var(--primary-light); }
+body.dark .lce-continue-wrap { background: var(--surface); border-top-color: var(--border); }
+body.dark .lce-footer-title { color: var(--text-2); }
+body.dark .lce-footer-title strong { color: var(--text); }
+body.dark .lce-btn-back { border-color: transparent; background: var(--surface-2); color: var(--text-2); }
+body.dark .lce-btn-back:hover { background: var(--surface-2); color: var(--text); }
+body.dark .lce-btn-continue:disabled { background: var(--surface-2); }
+body.dark .lce-footer-title.note-flash { color: #ff8a80; }
+body.dark .lce-footer-title.note-flash strong { color: #ff8a80; }
+body.dark .acc-row.row-missing { background: rgba(255,69,58,0.15); }
+</style>
+
+<!-- ══ sticky step bar ══ -->
+<div class="step-bar">
+    <div class="sb-pathway">Degree</div>
+    <div class="sb-steps">
+        <div class="sb-dot active" title="Grades"><i class="bi bi-pencil-fill" style="font-size:.65rem;"></i></div>
+        <div class="sb-line"></div>
+        <div class="sb-dot" style="font-size:.7rem;">2</div>
+        <div class="sb-line"></div>
+        <div class="sb-dot" style="font-size:.7rem;">3</div>
+    </div>
+    <span style="font-size:0.7rem;color:rgba(255,255,255,0.3);font-weight:500;">Grades · Method · Results</span>
+    <div class="sb-spacer"></div>
+    <div class="sb-counter" id="sbCounter">0 / 7 subjects</div>
+</div>
+<div class="sb-progress"><div class="sb-progress-fill" id="sbFill"></div></div>
+
+<!-- ══ FORM ══ -->
+<form method="post" id="gradeForm">
+{% csrf_token %}
+
+<div class="lce-page">
+
+    <!-- header card -->
+    <div class="lce-head">
+        <h1>KCSE Results Entry</h1>
+        <p>Enter your KCSE subject grades to find degree programmes you qualify for. We'll compute your cluster points automatically.</p>
+    </div>
+
+    <!-- errors -->
+    {% if form.non_field_errors %}
+    <div class="lce-alert danger">
+        <i class="bi bi-x-circle-fill flex-shrink-0 mt-1"></i>
+        <div>{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
+    </div>
+    {% endif %}
+
+    <!-- ══ Core / Compulsory Subjects ══ -->
+    <div class="acc-section" id="sec-compulsory">
+        <button type="button" class="acc-header expanded" onclick="toggleAcc(this)">
+            <div class="acc-icon" style="background:rgba(37,99,235,0.15);color:#60a5fa;">
+                <i class="bi bi-star-fill"></i>
+            </div>
+            <div>
+                <div class="acc-title">Core Subjects <span class="req-pill">Required</span></div>
+            </div>
+            <span class="acc-count" id="cnt-compulsory"></span>
+            <div class="acc-spacer"></div>
+            <i class="bi bi-chevron-up acc-chevron"></i>
+        </button>
+        <div class="acc-body open" id="body-compulsory">
+            {% for subj, bound, icon in compulsory_fields %}
+            <div class="acc-row" id="row-{{ bound.html_name }}">
+                <div class="row-icon"><i class="bi {{ icon }}"></i></div>
+                <div class="row-name">{{ subj.name }}</div>
+                <select name="{{ bound.html_name }}" aria-label="{{ subj.name }} grade" class="lce-select form-select" id="sel-{{ bound.html_name }}"
+                        data-subject="{{ subj.name }}"{% if subj.name in required_subject_names %} data-required="1"{% endif %}
+                        onchange="onSelectChange('{{ bound.html_name }}', 'compulsory', this)">
+                    <option value="">None</option>
+                    <option value="12" {% if bound.value == '12' %}selected{% endif %}>A</option>
+                    <option value="11" {% if bound.value == '11' %}selected{% endif %}>A-</option>
+                    <option value="10" {% if bound.value == '10' %}selected{% endif %}>B+</option>
+                    <option value="9"  {% if bound.value == '9'  %}selected{% endif %}>B</option>
+                    <option value="8"  {% if bound.value == '8'  %}selected{% endif %}>B-</option>
+                    <option value="7"  {% if bound.value == '7'  %}selected{% endif %}>C+</option>
+                    <option value="6"  {% if bound.value == '6'  %}selected{% endif %}>C</option>
+                    <option value="5"  {% if bound.value == '5'  %}selected{% endif %}>C-</option>
+                    <option value="4"  {% if bound.value == '4'  %}selected{% endif %}>D+</option>
+                    <option value="3"  {% if bound.value == '3'  %}selected{% endif %}>D</option>
+                    <option value="2"  {% if bound.value == '2'  %}selected{% endif %}>D-</option>
+                    <option value="1"  {% if bound.value == '1'  %}selected{% endif %}>E</option>
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ══ Optional Groups ══ -->
+    {% for meta, subjects in optional_groups %}
+    <div class="acc-section" id="sec-{{ forloop.counter }}">
+        <button type="button" class="acc-header" onclick="toggleAcc(this)">
+            <div class="acc-icon" style="background:{{ meta.color }}18;color:{{ meta.color }};">
+                <i class="bi {{ meta.icon }}"></i>
+            </div>
+            <div>
+                <div class="acc-title" style="color:{{ meta.color }};">{{ meta.label }}</div>
+            </div>
+            <span class="acc-badge opt">Optional</span>
+            <span class="acc-count" id="cnt-{{ forloop.counter }}"></span>
+            <div class="acc-spacer"></div>
+            <i class="bi bi-chevron-down acc-chevron"></i>
+        </button>
+        <div class="acc-body" id="body-{{ forloop.counter }}">
+            {% for subj, bound, icon in subjects %}
+            <div class="acc-row" id="row-{{ bound.html_name }}">
+                <div class="row-icon"><i class="bi {{ icon }}"></i></div>
+                <div class="row-name">{{ subj.name }}</div>
+                <select name="{{ bound.html_name }}" aria-label="{{ subj.name }} grade" class="lce-select form-select" id="sel-{{ bound.html_name }}"
+                        onchange="onSelectChange('{{ bound.html_name }}', '{{ forloop.parentloop.counter }}', this)">
+                    <option value="">None</option>
+                    <option value="12" {% if bound.value == '12' %}selected{% endif %}>A</option>
+                    <option value="11" {% if bound.value == '11' %}selected{% endif %}>A-</option>
+                    <option value="10" {% if bound.value == '10' %}selected{% endif %}>B+</option>
+                    <option value="9"  {% if bound.value == '9'  %}selected{% endif %}>B</option>
+                    <option value="8"  {% if bound.value == '8'  %}selected{% endif %}>B-</option>
+                    <option value="7"  {% if bound.value == '7'  %}selected{% endif %}>C+</option>
+                    <option value="6"  {% if bound.value == '6'  %}selected{% endif %}>C</option>
+                    <option value="5"  {% if bound.value == '5'  %}selected{% endif %}>C-</option>
+                    <option value="4"  {% if bound.value == '4'  %}selected{% endif %}>D+</option>
+                    <option value="3"  {% if bound.value == '3'  %}selected{% endif %}>D</option>
+                    <option value="2"  {% if bound.value == '2'  %}selected{% endif %}>D-</option>
+                    <option value="1"  {% if bound.value == '1'  %}selected{% endif %}>E</option>
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <div style="height:16px;"></div>
+</div>
+</form>
+
+<!-- ══ sticky footer ══ -->
+<div class="lce-continue-wrap">
+    <div class="lce-footer-info">
+        <div class="lce-footer-title" id="footerNote">Enter <strong>7 subjects</strong> to continue</div>
+    </div>
+    <a href="{% url 'career:home' %}" class="lce-btn-back">
+        <i class="bi bi-arrow-left"></i> Back
+    </a>
+    <button type="submit" form="gradeForm" class="lce-btn-continue" id="proceedBtn" disabled
+            data-no-loading aria-label="Continue to next step">
+        <span id="proceedLabel">Continue <i class="bi bi-arrow-right"></i></span>
+        <span id="proceedSpinner" style="display:none;">
+            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+            Processing…
+        </span>
+    </button>
+</div>
+
+{% block extra_js %}
+<script>
+const MIN_SUBJECTS = 7;
+const sectionCounts = {};   // sectionId → count of filled selects
+
+/* ── Accordion toggle ── */
+function toggleAcc(header) {
+    const body = header.nextElementSibling;
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    header.classList.toggle('expanded', !isOpen);
+    const chev = header.querySelector('.acc-chevron');
+    if (chev) chev.className = 'bi acc-chevron ' + (!isOpen ? 'bi-chevron-up' : 'bi-chevron-down');
+}
+
+/* ── Grade select change ── */
+function onSelectChange(fieldName, sectionId, sel) {
+    const row = document.getElementById('row-' + fieldName);
+    const hasVal = sel.value !== '';
+    sel.classList.toggle('has-value', hasVal);
+    if (row) row.classList.toggle('filled', hasVal);
+    updateSectionCount(sectionId);
+    updateGlobalCount();
+}
+
+function updateSectionCount(sectionId) {
+    const body = document.getElementById('body-' + sectionId);
+    const cntEl = document.getElementById('cnt-' + sectionId);
+    const sec   = document.getElementById('sec-' + sectionId);
+    if (!body) return;
+    const filled = body.querySelectorAll('select.has-value').length;
+    sectionCounts[sectionId] = filled;
+    if (cntEl) {
+        cntEl.textContent = filled + ' entered';
+        cntEl.classList.toggle('visible', filled > 0);
+    }
+    if (sec) sec.classList.toggle('has-values', filled > 0);
+}
+
+function missingRequired() {
+    return Array.from(document.querySelectorAll('select.lce-select[data-required]'))
+        .filter(sel => !sel.value)
+        .map(sel => sel.dataset.subject);
+}
+
+function updateGlobalCount() {
+    const allFilled = document.querySelectorAll('select.lce-select.has-value').length;
+    const missing = missingRequired();
+    const ready = allFilled >= MIN_SUBJECTS && missing.length === 0;
+    const pct   = Math.min(100, Math.round((allFilled / MIN_SUBJECTS) * 100));
+
+    document.getElementById('sbCounter').textContent = allFilled + ' / ' + MIN_SUBJECTS + ' subjects';
+    document.getElementById('sbCounter').className = 'sb-counter' + (ready ? ' ready' : '');
+    document.getElementById('sbFill').style.width = pct + '%';
+
+    const btn  = document.getElementById('proceedBtn');
+    const note = document.getElementById('footerNote');
+    btn.disabled = !ready;
+    if (ready) {
+        note.innerHTML = '<strong>' + allFilled + ' subjects entered</strong>, ready to continue.';
+    } else if (missing.length) {
+        const extra = MIN_SUBJECTS - allFilled - missing.length;
+        note.innerHTML = 'Fill in <strong>' + missing.join(', ') + '</strong>'
+            + (extra > 0 ? ' and <strong>' + extra + ' more subject' + (extra !== 1 ? 's' : '') + '</strong>' : '')
+            + ' to continue';
+    } else {
+        const need = MIN_SUBJECTS - allFilled;
+        note.innerHTML = 'Enter <strong>' + need + ' more</strong> subject' + (need !== 1 ? 's' : '') + ' to continue';
+    }
+}
+
+/* Tapping a disabled Continue button: flash what's missing and jump to it */
+function explainBlocked() {
+    updateGlobalCount();
+    const note = document.getElementById('footerNote');
+    if (note) {
+        note.classList.remove('note-flash');
+        void note.offsetWidth;
+        note.classList.add('note-flash');
+        setTimeout(() => note.classList.remove('note-flash'), 1500);
+    }
+    let firstRow = null;
+    document.querySelectorAll('select.lce-select[data-required]').forEach(sel => {
+        if (sel.value) return;
+        const row = sel.closest('.acc-row');
+        if (!row) return;
+        row.classList.add('row-missing');
+        setTimeout(() => row.classList.remove('row-missing'), 3500);
+        if (!firstRow) firstRow = row;
+    });
+    if (firstRow) {
+        const body = firstRow.closest('.acc-body');
+        if (body && !body.classList.contains('open')) toggleAcc(body.previousElementSibling);
+        firstRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+document.querySelector('.lce-continue-wrap').addEventListener('click', function (e) {
+    const btn = document.getElementById('proceedBtn');
+    if (!btn || !btn.disabled || btn.dataset.submitted === '1') return;
+    if (e.target.closest('a')) return;
+    explainBlocked();
+});
+
+/* ── Restore pre-filled values on page load (form errors / OCR) ── */
+document.querySelectorAll('select.lce-select').forEach(sel => {
+    if (sel.value) {
+        sel.classList.add('has-value');
+        const row = sel.closest('.acc-row');
+        if (row) row.classList.add('filled');
+    }
+});
+
+/* Initial counts (for all section IDs) */
+['compulsory', 1, 2, 3, 4].forEach(id => updateSectionCount(id));
+updateGlobalCount();
+
+/* ── Form submit loading state ── */
+document.getElementById('gradeForm').addEventListener('submit', function(){
+    const btn = document.getElementById('proceedBtn');
+    const lbl = document.getElementById('proceedLabel');
+    const spin = document.getElementById('proceedSpinner');
+    if (btn && !btn.disabled) {
+        btn.disabled = true;
+        btn.dataset.submitted = '1';
+        if (lbl) lbl.style.display = 'none';
+        if (spin) spin.style.display = 'inline-flex';
+        btn.style.opacity = '0.8';
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

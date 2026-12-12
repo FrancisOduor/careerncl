@@ -1,0 +1,1134 @@
+{% extends "analytics/base_analytics.html" %}
+{% block analytics_title %}Analytics{% endblock %}
+{% block page_title %}CareerNext Analytics{% endblock %}
+{% block page_subtitle %}Staff-only · Last <strong>{{ days }} day{{ days|pluralize }}</strong> · Updated {% now "j M Y, H:i" %} EAT{% endblock %}
+
+{% block header_actions %}
+<div class="day-pills">
+  {% for d in day_options %}
+  <a href="?days={{ d }}" class="day-pill {% if days == d %}active{% endif %}">{% if d == 1 %}24h{% else %}{{ d }}d{% endif %}</a>
+  {% endfor %}
+</div>
+<a href="{% url 'analytics:export_csv' %}?days={{ days }}" class="btn-action success">
+  <i class="fas fa-download"></i> Export CSV
+</a>
+<a href="?days={{ days }}" class="btn-action outline">
+  <i class="fas fa-sync-alt"></i> Refresh
+</a>
+{% endblock %}
+
+{% block analytics_content %}
+  <!-- ── Tab navigation ─────────────────────────────────────────────────────── -->
+  <div class="bi-tabs" role="tablist">
+    <button class="bi-tab active" data-tab="overview"  role="tab"><span class="tab-icon"><i class="fas fa-gauge-high"></i></span> Overview</button>
+    <button class="bi-tab"        data-tab="users"     role="tab"><span class="tab-icon"><i class="fas fa-users"></i></span> Users</button>
+    <button class="bi-tab"        data-tab="content"   role="tab"><span class="tab-icon"><i class="fas fa-magnifying-glass"></i></span> Content &amp; Search</button>
+    <button class="bi-tab"        data-tab="career"    role="tab"><span class="tab-icon"><i class="fas fa-graduation-cap"></i></span> Career Engine</button>
+    <button class="bi-tab"        data-tab="payments"  role="tab"><span class="tab-icon"><i class="fas fa-credit-card"></i></span> Payments</button>
+    <button class="bi-tab"        data-tab="activity"    role="tab"><span class="tab-icon"><i class="fas fa-satellite-dish"></i></span> Live Activity</button>
+    <button class="bi-tab"        data-tab="monitoring"  role="tab"><span class="tab-icon"><i class="fas fa-desktop"></i></span> Monitoring</button>
+    <button class="bi-tab"        data-tab="feedback"    role="tab">
+      <span class="tab-icon"><i class="fas fa-comment-dots"></i></span> Feedback
+      {% if feedback_new %}<span class="badge b-red" style="font-size:0.7rem;padding:1px 5px;">{{ feedback_new }}</span>{% endif %}
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- OVERVIEW TAB                                                           -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bi-section active" id="tab-overview">
+
+    <!-- KPI row -->
+    <div class="kpi-grid">
+
+      <div class="kpi-card c-blue">
+        <p class="kpi-label">Total Users</p>
+        <p class="kpi-value">{{ total_users|floatformat:"0g" }}</p>
+        <div class="kpi-meta">
+          <span class="kpi-sub">+{{ new_today }} today</span>
+          {% if trend_users.pct is not None %}
+            {% if trend_users.up %}<span class="trend-up">↑ {{ trend_users.pct }}%</span>
+            {% else %}<span class="trend-down">↓ {{ trend_users.pct }}%</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kpi-card c-green">
+        <p class="kpi-label">New ({{ days }}d)</p>
+        <p class="kpi-value">{{ new_users|floatformat:"0g" }}</p>
+        <div class="kpi-meta">
+          <span class="kpi-sub">{{ verified_pct }}% verified</span>
+          {% if trend_users.pct is not None %}
+            {% if trend_users.up %}<span class="trend-up">↑ {{ trend_users.pct }}%</span>
+            {% else %}<span class="trend-down">↓ {{ trend_users.pct }}%</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kpi-card c-blue">
+        <p class="kpi-label">Searches</p>
+        <p class="kpi-value">{{ total_searches|floatformat:"0g" }}</p>
+        <div class="kpi-meta">
+          <span class="kpi-sub">{{ searches_today }} today</span>
+          {% if trend_searches.pct is not None %}
+            {% if trend_searches.up %}<span class="trend-up">↑ {{ trend_searches.pct }}%</span>
+            {% else %}<span class="trend-down">↓ {{ trend_searches.pct }}%</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kpi-card c-purple">
+        <p class="kpi-label">Page Views</p>
+        <p class="kpi-value">{{ total_views|floatformat:"0g" }}</p>
+        <div class="kpi-meta">
+          <span class="kpi-sub">{{ views_today }} today</span>
+          {% if trend_views.pct is not None %}
+            {% if trend_views.up %}<span class="trend-up">↑ {{ trend_views.pct }}%</span>
+            {% else %}<span class="trend-down">↓ {{ trend_views.pct }}%</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kpi-card c-teal">
+        <p class="kpi-label">Career Engine</p>
+        <p class="kpi-value">{{ total_engine|floatformat:"0g" }}</p>
+        <div class="kpi-meta">
+          <span class="kpi-sub">{{ engine_today }} today</span>
+          {% if trend_engine.pct is not None %}
+            {% if trend_engine.up %}<span class="trend-up">↑ {{ trend_engine.pct }}%</span>
+            {% else %}<span class="trend-down">↓ {{ trend_engine.pct }}%</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kpi-card c-green">
+        <p class="kpi-label">Revenue (KES)</p>
+        <p class="kpi-value">{{ revenue|floatformat:"0g" }}</p>
+        <div class="kpi-meta">
+          <span class="kpi-sub">{{ pay_completed }} payments</span>
+          {% if trend_revenue.pct is not None %}
+            {% if trend_revenue.up %}<span class="trend-up">↑ {{ trend_revenue.pct }}%</span>
+            {% else %}<span class="trend-down">↓ {{ trend_revenue.pct }}%</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kpi-card c-amber">
+        <p class="kpi-label">Zero-Result %</p>
+        <p class="kpi-value">{{ zero_pct }}%</p>
+        <p class="kpi-sub">of all searches</p>
+      </div>
+
+      <div class="kpi-card c-red">
+        <p class="kpi-label">Pay Failed</p>
+        <p class="kpi-value">{{ pay_failed|floatformat:"0g" }}</p>
+        <p class="kpi-sub">{{ success_rate }}% success rate</p>
+      </div>
+
+    </div><!-- /kpi-grid -->
+
+    <!-- Activity chart -->
+    <div class="card">
+      <p class="card-title"><i class="fas fa-chart-line me-1" style="color:var(--blue)"></i> {{ days }}-Day Platform Activity</p>
+      <div class="chart-box h260"><canvas id="activityChart"></canvas></div>
+    </div>
+
+    <!-- Conversion funnel + auth split + pathway donut -->
+    <div class="three-col">
+      <div class="card">
+        <p class="card-title"><i class="fas fa-filter me-1" style="color:var(--purple)"></i> Conversion Funnel</p>
+        {% for f in funnel %}
+        <div class="funnel-row">
+          <span class="funnel-label">{{ f.label }}</span>
+          <div class="funnel-track">
+            <div class="funnel-fill" style="width:{{ f.pct }}%"><span>{{ f.n }}</span></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <p class="card-title"><i class="fas fa-users me-1" style="color:var(--green)"></i> Auth Split</p>
+        <div style="margin-bottom:1.25rem;">
+          <div class="split-row"><span>Logged-in searches</span><span>{{ auth_searches_pct }}%</span></div>
+          <div class="split-track"><div class="split-fill" style="width:{{ auth_searches_pct }}%"></div></div>
+          <div class="split-row"><span class="text-muted">Auth: {{ auth_searches }}</span><span class="text-muted">Anon: {{ anon_searches }}</span></div>
+        </div>
+        <div style="margin-bottom:1.25rem;">
+          <div class="split-row"><span>Career engine (auth)</span>
+            <span>{% if total_engine %}{% widthratio auth_engine total_engine 100 %}{% else %}0{% endif %}%</span>
+          </div>
+          <div class="split-track">
+            <div class="split-fill" style="width:{% if total_engine %}{% widthratio auth_engine total_engine 100 %}{% else %}0{% endif %}%"></div>
+          </div>
+          <div class="split-row"><span class="text-muted">Auth: {{ auth_engine }}</span><span class="text-muted">Anon: {{ anon_engine }}</span></div>
+        </div>
+        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);">
+          <div class="d-flex justify-content-between" style="font-size:.78rem;margin-bottom:.4rem;">
+            <span style="color:var(--muted)">Google OAuth</span><span style="font-weight:700;color:var(--navy)">{{ google_pct }}%</span>
+          </div>
+          <div class="split-track"><div class="split-fill" style="width:{{ google_pct }}%;background:var(--teal)"></div></div>
+          <div class="split-row"><span class="text-muted">Google: {{ google_users }}</span><span class="text-muted">Email: {{ email_users }}</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="card-title"><i class="fas fa-chart-pie me-1" style="color:var(--purple)"></i> Career Pathways</p>
+        {% if pathway_dist %}
+        <div class="chart-box donut"><canvas id="pathwayChart"></canvas></div>
+        {% else %}<p class="no-data">No career engine data yet.</p>{% endif %}
+      </div>
+    </div>
+
+  </div><!-- /overview -->
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- USERS TAB                                                              -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bi-section" id="tab-users">
+
+    <div class="four-col" style="margin-bottom:1.5rem;">
+      <div class="kpi-card c-blue">
+        <p class="kpi-label">Total Users</p>
+        <p class="kpi-value">{{ total_users|floatformat:"0g" }}</p>
+        <p class="kpi-sub">all time</p>
+      </div>
+      <div class="kpi-card c-green">
+        <p class="kpi-label">New ({{ days }}d)</p>
+        <p class="kpi-value">{{ new_users|floatformat:"0g" }}</p>
+        <div class="kpi-meta">
+          {% if trend_users.pct is not None %}
+            {% if trend_users.up %}<span class="trend-up">↑ {{ trend_users.pct }}% vs prev</span>
+            {% else %}<span class="trend-down">↓ {{ trend_users.pct }}% vs prev</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+      <div class="kpi-card c-teal">
+        <p class="kpi-label">Verified</p>
+        <p class="kpi-value">{{ verified_pct }}%</p>
+        <p class="kpi-sub">{{ verified }} of {{ total_users }}</p>
+      </div>
+      <div class="kpi-card c-purple">
+        <p class="kpi-label">Google OAuth</p>
+        <p class="kpi-value">{{ google_pct }}%</p>
+        <p class="kpi-sub">{{ google_users }} users</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="card-title"><i class="fas fa-user-plus me-1" style="color:var(--green)"></i> Daily Registrations ({{ days }}d)</p>
+      <div class="chart-box h220"><canvas id="regChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <p class="card-title"><i class="fas fa-list me-1" style="color:var(--navy)"></i> Recent Sign-ups</p>
+      {% if recent_users %}
+      <table class="bi-table">
+        <thead><tr><th>#</th><th>Email</th><th>Name</th><th>Auth</th><th>Verified</th><th>Joined</th></tr></thead>
+        <tbody>
+        {% for u in recent_users %}
+        <tr>
+          <td><span class="rn">{{ forloop.counter }}</span></td>
+          <td class="user-email">{{ u.email }}</td>
+          <td class="user-name">{{ u.full_name|default:"—" }}</td>
+          <td>
+            {% if u.is_google_user %}<span class="badge b-teal"><i class="fab fa-google me-1"></i>Google</span>
+            {% else %}<span class="badge b-blue">Email</span>{% endif %}
+          </td>
+          <td>
+            {% if u.is_verified %}<span class="badge b-green">✓ Verified</span>
+            {% else %}<span class="badge b-amber">Pending</span>{% endif %}
+          </td>
+          <td style="font-size:.75rem;color:var(--muted);">{{ u.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="no-data">No users yet.</p>{% endif %}
+    </div>
+
+  </div><!-- /users -->
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- CONTENT & SEARCH TAB                                                   -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bi-section" id="tab-content">
+
+    <div class="four-col" style="margin-bottom:1.5rem;">
+      <div class="kpi-card c-blue">
+        <p class="kpi-label">Searches ({{ days }}d)</p>
+        <p class="kpi-value">{{ total_searches|floatformat:"0g" }}</p>
+        <p class="kpi-sub">{{ searches_today }} today</p>
+      </div>
+      <div class="kpi-card c-amber">
+        <p class="kpi-label">Zero Results</p>
+        <p class="kpi-value">{{ zero_pct }}%</p>
+        <p class="kpi-sub">content gaps</p>
+      </div>
+      <div class="kpi-card c-purple">
+        <p class="kpi-label">Page Views</p>
+        <p class="kpi-value">{{ total_views|floatformat:"0g" }}</p>
+        <p class="kpi-sub">{{ views_today }} today</p>
+      </div>
+      <div class="kpi-card c-green">
+        <p class="kpi-label">Downloads</p>
+        <p class="kpi-value">{{ total_downloads|floatformat:"0g" }}</p>
+        <p class="kpi-sub">PDFs &amp; reports</p>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <p class="card-title"><i class="fas fa-search me-1" style="color:var(--blue)"></i> Top Search Queries</p>
+        {% if top_queries %}
+        <table class="bi-table">
+          <thead><tr><th>#</th><th>Query</th><th>Count</th><th>No Results</th></tr></thead>
+          <tbody>
+          {% for row in top_queries %}
+          <tr>
+            <td><span class="rn">{{ forloop.counter }}</span></td>
+            <td>{{ row.query }}</td>
+            <td>
+              <strong>{{ row.n }}</strong>
+              <div class="bar-wrap"><div class="bar-fill" style="width:{% widthratio row.n top_queries.0.n 100 %}%"></div></div>
+            </td>
+            <td>
+              {% if row.zeros %}<span class="badge b-red">{{ row.zeros }}</span>
+              {% else %}<span class="badge b-green">0</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No searches yet.</p>{% endif %}
+      </div>
+
+      <div class="card">
+        <p class="card-title"><i class="fas fa-exclamation-circle me-1" style="color:var(--amber)"></i> Content Gaps (Zero Results)</p>
+        {% if zero_queries %}
+        <table class="bi-table">
+          <thead><tr><th>#</th><th>Query</th><th>Times</th></tr></thead>
+          <tbody>
+          {% for row in zero_queries %}
+          <tr>
+            <td><span class="rn">{{ forloop.counter }}</span></td>
+            <td>{{ row.query }}</td>
+            <td><span class="badge b-red">{{ row.n }}</span></td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No zero-result searches.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <p class="card-title"><i class="fas fa-graduation-cap me-1" style="color:var(--purple)"></i> Top Courses Viewed</p>
+        {% if top_courses %}
+        <table class="bi-table">
+          <thead><tr><th>#</th><th>Course</th><th>Views</th></tr></thead>
+          <tbody>
+          {% for row in top_courses %}
+          <tr>
+            <td><span class="rn">{{ forloop.counter }}</span></td>
+            <td>{{ row.object_name }}</td>
+            <td>
+              <span class="badge b-purple">{{ row.n }}</span>
+              <div class="bar-wrap"><div class="bar-fill purple" style="width:{% widthratio row.n top_courses.0.n 100 %}%"></div></div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No course views logged yet.</p>{% endif %}
+      </div>
+
+      <div class="card">
+        <p class="card-title"><i class="fas fa-university me-1" style="color:var(--teal)"></i> Top Institutions Viewed</p>
+        {% if top_insts %}
+        <table class="bi-table">
+          <thead><tr><th>#</th><th>Institution</th><th>Views</th></tr></thead>
+          <tbody>
+          {% for row in top_insts %}
+          <tr>
+            <td><span class="rn">{{ forloop.counter }}</span></td>
+            <td>{{ row.object_name }}</td>
+            <td>
+              <span class="badge b-teal">{{ row.n }}</span>
+              <div class="bar-wrap"><div class="bar-fill" style="width:{% widthratio row.n top_insts.0.n 100 %}%;background:var(--teal)"></div></div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No institution views logged yet.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <p class="card-title"><i class="fas fa-bookmark me-1" style="color:var(--amber)"></i> Most Saved Programmes</p>
+        {% if top_saved %}
+        <table class="bi-table">
+          <thead><tr><th>#</th><th>Course</th><th>Type</th><th>Saves</th></tr></thead>
+          <tbody>
+          {% for row in top_saved %}
+          <tr>
+            <td><span class="rn">{{ forloop.counter }}</span></td>
+            <td>{{ row.course__name }}</td>
+            <td><span class="badge b-gray">{{ row.course__course_type__name }}</span></td>
+            <td><span class="badge b-amber">{{ row.n }}</span></td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No saved courses yet.</p>{% endif %}
+      </div>
+
+      <div class="card">
+        <p class="card-title"><i class="fas fa-file-download me-1" style="color:var(--red)"></i> Top Downloads</p>
+        {% if top_downloads %}
+        <table class="bi-table">
+          <thead><tr><th>#</th><th>Resource</th><th>Type</th><th>DL</th></tr></thead>
+          <tbody>
+          {% for row in top_downloads %}
+          <tr>
+            <td><span class="rn">{{ forloop.counter }}</span></td>
+            <td>{{ row.object_name|truncatechars:30 }}</td>
+            <td><span class="badge b-gray">{{ row.content_type }}</span></td>
+            <td>{{ row.n }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No downloads yet.</p>{% endif %}
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- CAREER ENGINE TAB                                                      -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bi-section" id="tab-career">
+
+    <div class="four-col" style="margin-bottom:1.5rem;">
+      <div class="kpi-card c-teal">
+        <p class="kpi-label">Engine Runs ({{ days }}d)</p>
+        <p class="kpi-value">{{ total_engine|floatformat:"0g" }}</p>
+        <p class="kpi-sub">{{ engine_today }} today</p>
+      </div>
+      <div class="kpi-card c-blue">
+        <p class="kpi-label">Avg Matches</p>
+        <p class="kpi-value">{{ avg_results }}</p>
+        <p class="kpi-sub">per run</p>
+      </div>
+      <div class="kpi-card c-green">
+        <p class="kpi-label">Auth Users</p>
+        <p class="kpi-value">{{ auth_engine|floatformat:"0g" }}</p>
+        <p class="kpi-sub">{{ anon_engine }} anonymous</p>
+      </div>
+      <div class="kpi-card c-purple">
+        <p class="kpi-label">Pathways</p>
+        <p class="kpi-value">{{ pathway_dist|length }}</p>
+        <p class="kpi-sub">active pathways</p>
+      </div>
+    </div>
+
+    <div class="three-col">
+      <div class="card">
+        <p class="card-title"><i class="fas fa-chart-pie me-1" style="color:var(--purple)"></i> Pathway Split</p>
+        {% if pathway_dist %}
+        <div class="chart-box donut"><canvas id="pathwayChart2"></canvas></div>
+        {% else %}<p class="no-data">No data yet.</p>{% endif %}
+      </div>
+
+      <div class="card">
+        <p class="card-title"><i class="fas fa-list-ol me-1" style="color:var(--navy)"></i> Pathway Breakdown</p>
+        {% if pathway_dist %}
+        <table class="bi-table">
+          <thead><tr><th>Pathway</th><th>Uses</th><th>Share</th></tr></thead>
+          <tbody>
+          {% for row in pathway_dist %}
+          <tr>
+            <td><strong>{{ row.pathway|title }}</strong></td>
+            <td>{{ row.n }}</td>
+            <td>
+              <div class="bar-wrap"><div class="bar-fill" style="width:{% widthratio row.n pathway_dist.0.n 100 %}%"></div></div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No engine usage yet.</p>{% endif %}
+      </div>
+
+      <div class="card">
+        <p class="card-title"><i class="fas fa-star me-1" style="color:var(--amber)"></i> Mean Grades Entered</p>
+        {% if top_grades %}
+        <div class="chart-box h200"><canvas id="gradeChart"></canvas></div>
+        {% else %}<p class="no-data">No grade data yet.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="card-title"><i class="fas fa-chart-line me-1" style="color:var(--teal)"></i> Career Engine Activity ({{ days }}d)</p>
+      <div class="chart-box h220"><canvas id="engineChart"></canvas></div>
+    </div>
+
+  </div><!-- /career -->
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- PAYMENTS TAB                                                           -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bi-section" id="tab-payments">
+
+    <div class="four-col" style="margin-bottom:1.5rem;">
+      <div class="kpi-card c-blue">
+        <p class="kpi-label">Initiated ({{ days }}d)</p>
+        <p class="kpi-value">{{ pay_initiated|floatformat:"0g" }}</p>
+        <p class="kpi-sub">payment attempts</p>
+      </div>
+      <div class="kpi-card c-green">
+        <p class="kpi-label">Completed</p>
+        <p class="kpi-value">{{ pay_completed|floatformat:"0g" }}</p>
+        <div class="kpi-meta">
+          {% if trend_revenue.pct is not None %}
+            {% if trend_revenue.up %}<span class="trend-up">↑ {{ trend_revenue.pct }}%</span>
+            {% else %}<span class="trend-down">↓ {{ trend_revenue.pct }}%</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+      <div class="kpi-card c-red">
+        <p class="kpi-label">Failed</p>
+        <p class="kpi-value">{{ pay_failed|floatformat:"0g" }}</p>
+        <p class="kpi-sub">{{ pay_pending }} pending</p>
+      </div>
+      <div class="kpi-card c-green">
+        <p class="kpi-label">Revenue (KES)</p>
+        <p class="kpi-value">{{ revenue|floatformat:"0g" }}</p>
+        <p class="kpi-sub">confirmed</p>
+      </div>
+    </div>
+
+    <div class="three-col">
+      <!-- Success rate -->
+      <div class="card" style="text-align:center;">
+        <p class="card-title"><i class="fas fa-check-circle me-1" style="color:var(--green)"></i> Success Rate</p>
+        <div class="rate-ring">
+          <span class="rate-val">{{ success_rate }}%</span>
+          <span class="rate-lbl">Payment Success</span>
+          <span class="rate-sub">{{ pay_completed }} of {{ pay_initiated }} attempts succeeded</span>
+        </div>
+        <div style="margin:1rem 0 .5rem;">
+          <div class="split-track" style="height:12px;">
+            <div class="split-fill" style="width:{{ success_rate }}%;background:var(--green)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue by feature -->
+      <div class="card">
+        <p class="card-title"><i class="fas fa-layer-group me-1" style="color:var(--blue)"></i> Revenue by Feature</p>
+        {% if pay_by_feature %}
+        <table class="bi-table">
+          <thead><tr><th>Feature</th><th>Count</th><th>Revenue</th></tr></thead>
+          <tbody>
+          {% for row in pay_by_feature %}
+          <tr>
+            <td>{{ row.feature|title }}</td>
+            <td><span class="badge b-blue">{{ row.n }}</span></td>
+            <td style="font-weight:700;color:var(--green)">KES {{ row.total|floatformat:0 }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No completed payments yet.</p>{% endif %}
+      </div>
+
+      <!-- Payment trend chart -->
+      <div class="card">
+        <p class="card-title"><i class="fas fa-chart-bar me-1" style="color:var(--green)"></i> Daily Payments ({{ days }}d)</p>
+        <div class="chart-box h200"><canvas id="payChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Recent payments table -->
+    <div class="card">
+      <p class="card-title"><i class="fas fa-receipt me-1" style="color:var(--navy)"></i> Recent Payment Events</p>
+      {% if recent_payments %}
+      <table class="bi-table">
+        <thead><tr><th>#</th><th>User</th><th>Feature</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for p in recent_payments %}
+        <tr>
+          <td><span class="rn">{{ forloop.counter }}</span></td>
+          <td class="user-email">{{ p.user__email|truncatechars:30 }}</td>
+          <td><span class="badge b-blue">{{ p.feature }}</span></td>
+          <td style="font-weight:700">KES {{ p.amount|floatformat:0 }}</td>
+          <td>
+            {% if p.status == 'completed' %}<span class="badge b-green">✓ Paid</span>
+            {% elif p.status == 'failed' %}<span class="badge b-red">✗ Failed</span>
+            {% elif p.status == 'pending' %}<span class="badge b-amber">Pending</span>
+            {% else %}<span class="badge b-gray">{{ p.status }}</span>{% endif %}
+          </td>
+          <td style="font-size:.73rem;color:var(--muted)">{{ p.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="no-data">No payment events in this period.</p>{% endif %}
+    </div>
+
+  </div><!-- /payments -->
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- LIVE ACTIVITY TAB                                                      -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bi-section" id="tab-activity">
+
+    <div class="two-col" style="align-items:start;">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;">
+          <p class="card-title" style="margin:0"><i class="fas fa-satellite-dish me-1" style="color:var(--green)"></i> Live Activity Feed</p>
+          <div style="display:flex;align-items:center;gap:.5rem;">
+            <span id="feed-dot" style="width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block;animation:pulse 1.5s infinite;"></span>
+            <span style="font-size:.72rem;color:var(--green);font-weight:700;">Live</span>
+            <button id="feed-toggle" onclick="toggleFeed()" style="font-size:.72rem;padding:.2rem .6rem;border-radius:6px;border:1px solid var(--border);background:var(--card);cursor:pointer;color:var(--muted);font-weight:600;">Pause</button>
+          </div>
+        </div>
+        <div id="feed-list">
+          {% for item in feed_items %}
+          <div class="feed-item">
+            <span class="feed-dot fd-{{ item.type }}"></span>
+            <div style="flex:1;min-width:0;">
+              <div class="feed-label">{{ item.label|truncatechars:60 }}</div>
+              {% if item.sub %}<div class="feed-sub">{{ item.sub }}</div>{% endif %}
+            </div>
+            <span class="feed-ts">{{ item.ts|date:"H:i:s" }}</span>
+          </div>
+          {% empty %}
+          <p class="no-data">No activity logged yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <!-- Event type legend -->
+        <div class="card" style="margin-bottom:1.25rem;">
+          <p class="card-title"><i class="fas fa-tags me-1" style="color:var(--navy)"></i> Event Types</p>
+          <div style="display:flex;flex-direction:column;gap:.6rem;">
+            <div style="display:flex;align-items:center;gap:.6rem;font-size:.82rem;">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--blue);flex-shrink:0;"></span>
+              <strong>Search</strong> <span style="color:var(--muted)">user typed into the search bar</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:.6rem;font-size:.82rem;">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--purple);flex-shrink:0;"></span>
+              <strong>View</strong> <span style="color:var(--muted)">course / institution / article viewed</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:.6rem;font-size:.82rem;">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--green);flex-shrink:0;"></span>
+              <strong>Career</strong> <span style="color:var(--muted)">career engine run completed</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:.6rem;font-size:.82rem;">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--amber);flex-shrink:0;"></span>
+              <strong>Event</strong> <span style="color:var(--muted)">registration, payment, or system event</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today at a glance -->
+        <div class="card">
+          <p class="card-title"><i class="fas fa-sun me-1" style="color:var(--amber)"></i> Today at a Glance</p>
+          <table class="bi-table">
+            <tbody>
+              <tr><td>New users</td><td><span class="badge b-blue">{{ new_today }}</span></td></tr>
+              <tr><td>Searches</td><td><span class="badge b-blue">{{ searches_today }}</span></td></tr>
+              <tr><td>Page views</td><td><span class="badge b-purple">{{ views_today }}</span></td></tr>
+              <tr><td>Career engine</td><td><span class="badge b-teal">{{ engine_today }}</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /activity -->
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- MONITORING TAB                                                         -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bi-section" id="tab-monitoring">
+
+    <!-- Quick local stats row -->
+    <div class="kpi-grid" style="margin-bottom:1.5rem;">
+      <div class="kpi-card c-blue">
+        <p class="kpi-label">Total Users</p>
+        <p class="kpi-value">{{ total_users|floatformat:"0g" }}</p>
+        <div class="kpi-meta"><span class="kpi-sub">+{{ new_today }} today</span></div>
+      </div>
+      <div class="kpi-card c-green">
+        <p class="kpi-label">Searches ({{ days }}d)</p>
+        <p class="kpi-value">{{ total_searches|floatformat:"0g" }}</p>
+        <div class="kpi-meta"><span class="kpi-sub">{{ searches_today }} today</span></div>
+      </div>
+      <div class="kpi-card c-purple">
+        <p class="kpi-label">Page Views ({{ days }}d)</p>
+        <p class="kpi-value">{{ total_views|floatformat:"0g" }}</p>
+        <div class="kpi-meta"><span class="kpi-sub">{{ views_today }} today</span></div>
+      </div>
+      <div class="kpi-card c-amber">
+        <p class="kpi-label">Revenue ({{ days }}d)</p>
+        <p class="kpi-value">KES {{ revenue|floatformat:"0g" }}</p>
+        <div class="kpi-meta"><span class="kpi-sub">{{ pay_completed }} payments</span></div>
+      </div>
+    </div>
+
+    <div class="three-col" style="align-items:start;">
+
+      <!-- PostHog -->
+      <div class="card">
+        <p class="card-title">
+          <svg width="16" height="16" viewBox="0 0 32 32" fill="none" style="flex-shrink:0"><circle cx="16" cy="16" r="16" fill="#f9bd2b"/><path d="M8 20l8-12 8 12" stroke="#1d0b00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          PostHog
+          {% if posthog_configured %}
+            <span class="badge b-green" style="margin-left:auto;font-size:0.7rem;">Active</span>
+          {% else %}
+            <span class="badge b-gray" style="margin-left:auto;font-size:0.7rem;">Not set</span>
+          {% endif %}
+        </p>
+        <p style="font-size:.8rem;color:var(--muted);margin:0 0 1rem;">Product analytics: events, funnels, session recordings, feature flags.</p>
+        {% if not posthog_configured %}
+        <div style="background:var(--amber-lt);border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin-bottom:1rem;font-size:.78rem;color:#92400e;">
+          Set <code style="background:#fef3c7;padding:1px 5px;border-radius:3px;">POSTHOG_API_KEY</code> in your environment to enable tracking.
+        </div>
+        {% endif %}
+        <div style="display:flex;flex-direction:column;gap:.5rem;">
+          <a href="{{ posthog_app_url }}" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;border-radius:7px;background:#1e3a8a;color:#fff;text-decoration:none;font-size:.8rem;font-weight:700;">
+            <i class="fas fa-external-link-alt"></i> Open PostHog
+          </a>
+          <a href="{{ posthog_app_url }}/project/events" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-bolt" style="color:var(--blue)"></i> Live Events
+          </a>
+          <a href="{{ posthog_app_url }}/project/insights" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-chart-line" style="color:var(--purple)"></i> Insights &amp; Funnels
+          </a>
+          <a href="{{ posthog_app_url }}/project/persons" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-users" style="color:var(--green)"></i> Users
+          </a>
+          <a href="{{ posthog_app_url }}/project/replay" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-play-circle" style="color:var(--teal)"></i> Session Recordings
+          </a>
+        </div>
+      </div>
+
+      <!-- Sentry -->
+      <div class="card">
+        <p class="card-title">
+          <svg width="16" height="16" viewBox="0 0 200 200" fill="none" style="flex-shrink:0"><circle cx="100" cy="100" r="100" fill="#362d59"/><path d="M113 49l-55 95h26l29-50 29 50h26L113 49z" fill="#fff"/></svg>
+          Sentry
+          {% if sentry_configured %}
+            <span class="badge b-green" style="margin-left:auto;font-size:0.7rem;">Active</span>
+          {% else %}
+            <span class="badge b-gray" style="margin-left:auto;font-size:0.7rem;">Not set</span>
+          {% endif %}
+        </p>
+        <p style="font-size:.8rem;color:var(--muted);margin:0 0 1rem;">Error monitoring: exceptions, performance traces, session replays, uptime alerts.</p>
+        {% if not sentry_configured %}
+        <div style="background:var(--amber-lt);border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin-bottom:1rem;font-size:.78rem;color:#92400e;">
+          Set <code style="background:#fef3c7;padding:1px 5px;border-radius:3px;">SENTRY_DSN</code> in your environment to enable error capture.
+        </div>
+        {% endif %}
+        <div style="display:flex;flex-direction:column;gap:.5rem;">
+          <a href="https://sentry.io/issues/" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;border-radius:7px;background:#362d59;color:#fff;text-decoration:none;font-size:.8rem;font-weight:700;">
+            <i class="fas fa-external-link-alt"></i> Open Sentry
+          </a>
+          <a href="https://sentry.io/issues/" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-bug" style="color:var(--red)"></i> Issues &amp; Errors
+          </a>
+          <a href="https://sentry.io/performance/" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-tachometer-alt" style="color:var(--blue)"></i> Performance
+          </a>
+          <a href="https://sentry.io/replays/" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-video" style="color:var(--purple)"></i> Replays
+          </a>
+          <a href="https://sentry.io/alerts/" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-bell" style="color:var(--amber)"></i> Alerts
+          </a>
+        </div>
+      </div>
+
+      <!-- Google Analytics -->
+      <div class="card">
+        <p class="card-title">
+          <svg width="16" height="16" viewBox="0 0 192 192" fill="none" style="flex-shrink:0"><rect width="192" height="192" rx="40" fill="#f9ab00"/><rect x="28" y="100" width="40" height="64" rx="8" fill="#e37400"/><rect x="76" y="56" width="40" height="108" rx="8" fill="#e37400"/><rect x="124" y="28" width="40" height="136" rx="8" fill="white"/></svg>
+          Google Analytics
+          {% if ga_configured %}
+            <span class="badge b-green" style="margin-left:auto;font-size:0.7rem;">{{ ga_measurement_id }}</span>
+          {% else %}
+            <span class="badge b-gray" style="margin-left:auto;font-size:0.7rem;">Not set</span>
+          {% endif %}
+        </p>
+        <p style="font-size:.8rem;color:var(--muted);margin:0 0 1rem;">Traffic analytics: sessions, acquisition channels, page views, conversions.</p>
+        {% if not ga_configured %}
+        <div style="background:var(--amber-lt);border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin-bottom:1rem;font-size:.78rem;color:#92400e;">
+          Set <code style="background:#fef3c7;padding:1px 5px;border-radius:3px;">GA_MEASUREMENT_ID</code> in your environment to enable tracking.
+        </div>
+        {% endif %}
+        <div style="display:flex;flex-direction:column;gap:.5rem;">
+          <a href="https://analytics.google.com/analytics/web/#/p542489994/reports/" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;border-radius:7px;background:#f9ab00;color:#1a1a1a;text-decoration:none;font-size:.8rem;font-weight:700;">
+            <i class="fas fa-external-link-alt"></i> Open Google Analytics
+          </a>
+          <a href="https://analytics.google.com/analytics/web/#/p542489994/reports/realtime-overview" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-circle" style="color:var(--green);font-size:.55rem"></i> Real-time
+          </a>
+          <a href="https://analytics.google.com/analytics/web/#/p542489994/reports/lifecycle-acquisition-overview" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-funnel-dollar" style="color:var(--blue)"></i> Acquisition
+          </a>
+          <a href="https://analytics.google.com/analytics/web/#/p542489994/reports/lifecycle-engagement-overview" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-mouse-pointer" style="color:var(--purple)"></i> Engagement
+          </a>
+          <a href="https://analytics.google.com/analytics/web/#/p542489994/reports/lifecycle-monetization-overview" target="_blank" style="display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:7px;border:1.5px solid var(--border);color:var(--text);text-decoration:none;font-size:.8rem;font-weight:600;">
+            <i class="fas fa-dollar-sign" style="color:var(--green)"></i> Monetization
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /monitoring -->
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- FEEDBACK TAB                                                            -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bi-section" id="tab-feedback">
+
+    <div class="four-col" style="margin-bottom:1.5rem;">
+      <div class="kpi-card c-red">
+        <p class="kpi-label">Unread</p>
+        <p class="kpi-value">{{ feedback_new }}</p>
+        <p class="kpi-sub">needs review</p>
+      </div>
+      <div class="kpi-card c-blue">
+        <p class="kpi-label">This Period ({{ days }}d)</p>
+        <p class="kpi-value">{{ feedback_period }}</p>
+        <p class="kpi-sub">new submissions</p>
+      </div>
+      <div class="kpi-card c-purple">
+        <p class="kpi-label">Total</p>
+        <p class="kpi-value">{{ feedback_total|floatformat:"0g" }}</p>
+        <p class="kpi-sub">all time</p>
+      </div>
+      <div class="kpi-card c-green">
+        <p class="kpi-label">Manage</p>
+        <p class="kpi-value" style="font-size:1rem;padding-top:.4rem;">
+          <a href="{% url 'admin:resources_sitefeedback_changelist' %}" target="_blank" style="color:var(--green);font-weight:700;text-decoration:none;">
+            <i class="fas fa-external-link-alt me-1"></i> Django Admin
+          </a>
+        </p>
+        <p class="kpi-sub">update status &amp; notes</p>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-bottom:1.25rem;">
+      <div class="card">
+        <p class="card-title"><i class="fas fa-tags me-1" style="color:var(--blue)"></i> By Type</p>
+        {% if feedback_by_type %}
+        <table class="bi-table">
+          <thead><tr><th>Type</th><th>Count</th><th>Share</th></tr></thead>
+          <tbody>
+          {% for row in feedback_by_type %}
+          <tr>
+            <td>
+              {% if row.feedback_type == 'bug' %}<span class="badge b-red">Bug Report</span>
+              {% elif row.feedback_type == 'suggestion' %}<span class="badge b-blue">Feature Suggestion</span>
+              {% elif row.feedback_type == 'content' %}<span class="badge b-amber">Content Error</span>
+              {% else %}<span class="badge b-gray">General</span>{% endif %}
+            </td>
+            <td><strong>{{ row.n }}</strong></td>
+            <td>
+              <div class="bar-wrap"><div class="bar-fill" style="width:{% widthratio row.n feedback_total 100 %}%"></div></div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No feedback yet.</p>{% endif %}
+      </div>
+
+      <div class="card">
+        <p class="card-title"><i class="fas fa-tasks me-1" style="color:var(--teal)"></i> By Status</p>
+        {% if feedback_by_status %}
+        <table class="bi-table">
+          <thead><tr><th>Status</th><th>Count</th><th>Share</th></tr></thead>
+          <tbody>
+          {% for row in feedback_by_status %}
+          <tr>
+            <td>
+              {% if row.status == 'new' %}<span class="badge b-red">New</span>
+              {% elif row.status == 'reviewing' %}<span class="badge b-amber">Reviewing</span>
+              {% elif row.status == 'resolved' %}<span class="badge b-green">Resolved</span>
+              {% else %}<span class="badge b-gray">Dismissed</span>{% endif %}
+            </td>
+            <td><strong>{{ row.n }}</strong></td>
+            <td>
+              <div class="bar-wrap"><div class="bar-fill {% if row.status == 'resolved' %}green{% elif row.status == 'new' %}{% endif %}" style="width:{% widthratio row.n feedback_total 100 %}%"></div></div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="no-data">No feedback yet.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="card-title"><i class="fas fa-comment-dots me-1" style="color:var(--navy)"></i> Recent Submissions</p>
+      {% if recent_feedback %}
+      <table class="bi-table">
+        <thead><tr><th>#</th><th>Type</th><th>Message</th><th>Email</th><th>Page</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for fb in recent_feedback %}
+        <tr>
+          <td><span class="rn">{{ forloop.counter }}</span></td>
+          <td>
+            {% if fb.feedback_type == 'bug' %}<span class="badge b-red">Bug</span>
+            {% elif fb.feedback_type == 'suggestion' %}<span class="badge b-blue">Suggestion</span>
+            {% elif fb.feedback_type == 'content' %}<span class="badge b-amber">Content</span>
+            {% else %}<span class="badge b-gray">General</span>{% endif %}
+          </td>
+          <td style="max-width:320px;">
+            <span title="{{ fb.message }}">{{ fb.message|truncatechars:80 }}</span>
+          </td>
+          <td style="font-size:.75rem;color:var(--muted);">{{ fb.email|default:"—" }}</td>
+          <td style="font-size:.72rem;color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ fb.page_url }}">
+            {{ fb.page_url|default:"—"|truncatechars:25 }}
+          </td>
+          <td>
+            {% if fb.status == 'new' %}<span class="badge b-red">New</span>
+            {% elif fb.status == 'reviewing' %}<span class="badge b-amber">Reviewing</span>
+            {% elif fb.status == 'resolved' %}<span class="badge b-green">Resolved</span>
+            {% else %}<span class="badge b-gray">Dismissed</span>{% endif %}
+          </td>
+          <td style="font-size:.73rem;color:var(--muted);white-space:nowrap;">{{ fb.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="no-data">No feedback submitted yet.</p>{% endif %}
+    </div>
+
+  </div><!-- /feedback -->
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ── Tab switching ── */
+  const tabs     = document.querySelectorAll('.bi-tab');
+  const sections = document.querySelectorAll('.bi-section');
+
+  function activateTab(name) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    sections.forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
+    location.hash = name;
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
+
+  // Restore tab from URL hash
+  const hash = location.hash.replace('#', '');
+  if (hash && document.getElementById('tab-' + hash)) activateTab(hash);
+
+  /* ── Chart defaults ── */
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  Chart.defaults.font.size   = 11;
+  Chart.defaults.color       = '#64748b';
+
+  const PALETTE = ['#1e3a8a','#7c3aed','#0891b2','#16a34a','#d97706','#dc2626','#0ea5e9','#8b5cf6'];
+
+  function lineDataset(label, data, color, fill) {
+    return {
+      label, data,
+      borderColor: color,
+      backgroundColor: color.replace('rgb', 'rgba').replace(')', ',.08)') || color + '14',
+      tension: 0.35, fill: !!fill, pointRadius: 2, pointHoverRadius: 5, borderWidth: 2,
+    };
+  }
+
+  const labels   = {{ chart_labels|js_json }};
+  const regs     = {{ chart_regs|js_json }};
+  const searches = {{ chart_searches|js_json }};
+  const engine   = {{ chart_engine|js_json }};
+  const views    = {{ chart_views|js_json }};
+  const payments = {{ chart_payments|js_json }};
+
+  const baseOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } },
+      tooltip: {
+        mode: 'index', intersect: false, padding: 10,
+        backgroundColor: '#0f172a', cornerRadius: 8,
+        titleFont: { weight: '700' }, boxPadding: 4,
+      },
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+      y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { precision: 0 } },
+    },
+    interaction: { mode: 'index', intersect: false },
+  };
+
+  /* Overview: multi-line activity */
+  const actCtx = document.getElementById('activityChart');
+  if (actCtx) {
+    new Chart(actCtx, {
+      type: 'line',
+      data: { labels, datasets: [
+        lineDataset('Registrations', regs,     '#1e3a8a', true),
+        lineDataset('Searches',      searches,  '#d97706', true),
+        lineDataset('Career Engine', engine,    '#7c3aed', true),
+        lineDataset('Page Views',    views,     '#16a34a', false),
+        lineDataset('Payments',      payments,  '#0891b2', false),
+      ]},
+      options: baseOpts,
+    });
+  }
+
+  /* Pathway donut (overview) */
+  function makeDonut(id) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    const pwLabels = {{ chart_pw_labels|js_json }};
+    const pwData   = {{ chart_pw_data|js_json }};
+    if (!pwData.length) return;
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels: pwLabels, datasets: [{ data: pwData, backgroundColor: PALETTE, borderWidth: 2, borderColor: '#fff', hoverOffset: 8 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%',
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } } } },
+    });
+  }
+  makeDonut('pathwayChart');
+  makeDonut('pathwayChart2');
+
+  /* Users tab: registration line */
+  const regCtx = document.getElementById('regChart');
+  if (regCtx) {
+    new Chart(regCtx, {
+      type: 'bar',
+      data: { labels, datasets: [{
+        label: 'New Registrations', data: regs,
+        backgroundColor: 'rgba(30,58,138,.75)', borderRadius: 4, borderSkipped: false,
+      }]},
+      options: { ...baseOpts, plugins: { ...baseOpts.plugins, legend: { display: false } } },
+    });
+  }
+
+  /* Career tab: engine activity */
+  const engCtx = document.getElementById('engineChart');
+  if (engCtx) {
+    new Chart(engCtx, {
+      type: 'line',
+      data: { labels, datasets: [lineDataset('Career Engine Runs', engine, '#0891b2', true)] },
+      options: { ...baseOpts, plugins: { ...baseOpts.plugins, legend: { display: false } } },
+    });
+  }
+
+  /* Career tab: grade bar chart */
+  const gradeCtx = document.getElementById('gradeChart');
+  if (gradeCtx) {
+    const gradeLabels = {{ chart_grade_labels|js_json }};
+    const gradeData   = {{ chart_grade_data|js_json }};
+    new Chart(gradeCtx, {
+      type: 'bar',
+      data: { labels: gradeLabels, datasets: [{
+        label: 'Students', data: gradeData,
+        backgroundColor: PALETTE.slice(0, gradeData.length), borderRadius: 4,
+      }]},
+      options: { ...baseOpts,
+        plugins: { ...baseOpts.plugins, legend: { display: false } },
+        indexAxis: 'y',
+      },
+    });
+  }
+
+  /* Payments tab: completed payments bar */
+  const payCtx = document.getElementById('payChart');
+  if (payCtx) {
+    new Chart(payCtx, {
+      type: 'bar',
+      data: { labels, datasets: [{
+        label: 'Completed Payments', data: payments,
+        backgroundColor: 'rgba(22,163,74,.75)', borderRadius: 4, borderSkipped: false,
+      }]},
+      options: { ...baseOpts, plugins: { ...baseOpts.plugins, legend: { display: false } } },
+    });
+  }
+
+  /* ── Live feed auto-refresh ── */
+  let feedInterval = null;
+  let feedRunning  = true;
+
+  // Feed labels include raw visitor search queries — always escape before innerHTML.
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function refreshFeed() {
+    fetch('{% url "analytics:live_feed" %}')
+      .then(r => r.json())
+      .then(data => {
+        const list = document.getElementById('feed-list');
+        if (!list || !data.items) return;
+        list.innerHTML = data.items.map(item => `
+          <div class="feed-item">
+            <span class="feed-dot fd-${esc(item.type)}"></span>
+            <div style="flex:1;min-width:0;">
+              <div class="feed-label">${esc(item.label)}</div>
+              ${item.sub ? `<div class="feed-sub">${esc(item.sub)}</div>` : ''}
+            </div>
+            <span class="feed-ts">${esc(item.ts)}</span>
+          </div>`).join('');
+      })
+      .catch(() => {});
+  }
+
+  window.toggleFeed = function () {
+    const btn = document.getElementById('feed-toggle');
+    const dot = document.getElementById('feed-dot');
+    if (feedRunning) {
+      clearInterval(feedInterval);
+      feedRunning = false;
+      btn.textContent = 'Resume';
+      dot.style.animation = 'none';
+      dot.style.background = 'var(--muted)';
+    } else {
+      feedInterval = setInterval(refreshFeed, 15000);
+      feedRunning  = true;
+      btn.textContent = 'Pause';
+      dot.style.animation = '';
+      dot.style.background = 'var(--green)';
+    }
+  };
+
+  // Start live feed only when activity tab is active
+  document.querySelectorAll('.bi-tab').forEach(t => {
+    if (t.dataset.tab === 'activity') {
+      t.addEventListener('click', () => {
+        if (feedRunning && !feedInterval) {
+          feedInterval = setInterval(refreshFeed, 15000);
+        }
+      });
+    }
+  });
+}());
+</script>
+{% endblock analytics_content %}

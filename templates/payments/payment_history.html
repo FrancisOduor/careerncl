@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Payment History | CareerNext{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/payments.css' %}">
+
+<div class="pay-page pay-page--wide pay-scope">
+  <nav class="pay-crumb" aria-label="Breadcrumb">
+    <a href="{% url 'accounts:dashboard' %}">Dashboard</a> &rsaquo; Payment history
+  </nav>
+
+  <div class="pay-card">
+    <div class="pay-card-head">
+      <h1 class="pay-card-title">Payment history</h1>
+      <span class="pay-card-secure"><i class="fas fa-receipt"></i> M-Pesa</span>
+    </div>
+
+    <div class="pay-body">
+      {% if payments %}
+      <div class="pay-history">
+        {% for payment in payments %}
+        <div class="pay-row" data-payment-id="{{ payment.pk }}">
+          <div>
+            <div class="pay-row-title">{{ payment.get_product_display }}</div>
+            <div class="pay-row-meta">
+              <span>{{ payment.created_at|date:"d M Y, H:i" }}</span>
+              {% with txn=payment.transactions.first %}
+                {% if txn.mpesa_ref %}<span>M-Pesa: <code>{{ txn.mpesa_ref }}</code></span>
+                {% elif payment.mpesa_code %}<span>Your code: <code>{{ payment.mpesa_code }}</code></span>{% endif %}
+              {% endwith %}
+            </div>
+          </div>
+          <div>
+            <div class="pay-row-amount">KES {{ payment.amount|floatformat:0 }}</div>
+            <div style="text-align:right;">
+              {% if payment.status == 'completed' %}
+                <span class="pay-badge pay-badge--ok">Paid</span>
+              {% elif payment.status == 'pending' and payment.mpesa_code %}
+                <span class="pay-badge pay-badge--warn">Under review</span>
+              {% elif payment.status == 'pending' %}
+                <span class="pay-badge pay-badge--warn">Waiting for M-Pesa</span>
+              {% elif payment.status == 'failed' %}
+                <span class="pay-badge pay-badge--err">Not completed</span>
+              {% else %}
+                <span class="pay-badge">{{ payment.get_status_display }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if payment.status == 'pending' and payment.mpesa_code %}
+            <p class="pay-row-note">We have your M-Pesa code and our team is confirming it. We'll email you once it's unlocked, usually within a few hours. No need to pay again.</p>
+          {% elif payment.status == 'pending' %}
+            <p class="pay-row-note">M-Pesa hasn't confirmed this yet. If you entered your PIN, tap <strong>Check status</strong>.</p>
+          {% elif payment.status == 'failed' and payment.can_recheck %}
+            <p class="pay-row-note">Usually means the prompt was cancelled and no money was taken. If you did get an M-Pesa SMS for it, tap <strong>Check status</strong> or enter the code below.</p>
+          {% elif payment.status == 'refunded' %}
+            <p class="pay-row-note">This payment was refunded to your M-Pesa.</p>
+          {% endif %}
+
+          {% if payment.status == 'completed' or payment.can_recheck %}
+          <div class="pay-row-actions">
+            {% if payment.status == 'completed' %}
+              <a class="pay-btn pay-btn--secondary pay-btn--sm" href="{% url 'payments:payment_receipt' payment.pk %}">
+                <i class="fas fa-file-download"></i> Receipt (PDF)
+              </a>
+            {% elif payment.can_recheck and not payment.mpesa_code %}
+              <button type="button" class="pay-btn pay-btn--sm ph-recheck">
+                <i class="fas fa-sync-alt"></i> Check status
+              </button>
+            {% endif %}
+          </div>
+          <p class="pay-row-msg" role="status" aria-live="polite"></p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      {% include "payments/_payment_help.html" with feature="" %}
+
+      <details class="pay-legend">
+        <summary>What do these statuses mean?</summary>
+        <dl>
+          <div><dt>Paid</dt> <dd>&mdash; confirmed; the feature is unlocked on your account.</dd></div>
+          <div><dt>Waiting for M-Pesa</dt> <dd>&mdash; we sent the prompt but M-Pesa hasn't confirmed it yet.</dd></div>
+          <div><dt>Under review</dt> <dd>&mdash; you sent us your M-Pesa code and our team is confirming it by hand.</dd></div>
+          <div><dt>Not completed</dt> <dd>&mdash; the prompt was cancelled, expired, or the PIN wasn't entered. No money was taken.</dd></div>
+        </dl>
+      </details>
+
+      {% else %}
+      <div class="pay-empty">
+        <i class="fas fa-receipt"></i>
+        <h2>No payments yet</h2>
+        <p>You haven't made any payments. Unlock premium features to get started.</p>
+        <a href="{% url 'clusterpoints:eligible_courses' %}" class="pay-btn"><i class="fas fa-unlock"></i> Explore premium features</a>
+      </div>
+      <p class="pay-hint" style="margin-top:1.25rem;">Paid but nothing shows here? Enter the code from your M-Pesa SMS:</p>
+      {% include "payments/_payment_help.html" with feature="" open=True %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.ph-recheck').forEach(function (btn) {
+  btn.addEventListener('click', async function () {
+    var card = btn.closest('.pay-row');
+    var msg = card.querySelector('.pay-row-msg');
+    btn.disabled = true;
+    msg.className = 'pay-row-msg';
+    msg.textContent = 'Checking with M-Pesa…';
+    try {
+      var r = await fetch('/payments/verify/' + card.dataset.paymentId + '/', { credentials: 'same-origin' });
+      var d = await r.json();
+      if (d.status === 'completed') {
+        msg.className = 'pay-row-msg is-ok';
+        msg.textContent = 'Payment confirmed. Your access is unlocked.';
+        setTimeout(function () { window.location.reload(); }, 1200);
+        return;
+      }
+      msg.className = 'pay-row-msg ' + (d.status === 'failed' ? 'is-err' : 'is-warn');
+      msg.textContent = d.message || 'Not confirmed yet. Please try again in a minute.';
+    } catch (e) {
+      msg.className = 'pay-row-msg is-err';
+      msg.textContent = 'Network error. Check your connection and try again.';
+    }
+    btn.disabled = false;
+  });
+});
+</script>
+{% endblock %}

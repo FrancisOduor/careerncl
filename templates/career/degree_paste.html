@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Enter Cluster Points: KUCCPS University Course Checker | CareerNext{% endblock %}
+
+{% block content %}
+
+
+<style>
+body { background: #f0f4ff; }
+.paste-card {
+    max-width: 680px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 1.2rem;
+    box-shadow: 0 8px 32px rgba(30,58,138,0.10);
+}
+.paste-area {
+    font-family: 'Courier New', monospace;
+    font-size: 0.92rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    min-height: 160px;
+    resize: vertical;
+    width: 100%;
+    color: #1e293b;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.paste-area:focus {
+    outline: none;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5,150,105,0.12);
+}
+.example-box {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.82rem;
+    color: #475569;
+    margin-top: 0.5rem;
+}
+.btn-paste {
+    background: #059669;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    padding: 0.65rem 2rem;
+    font-size: 0.95rem;
+    transition: opacity 0.2s;
+}
+.btn-paste:hover { opacity: 0.9; color: #fff; }
+
+.cluster-preview {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    max-height: 220px;
+    overflow-y: auto;
+}
+.cluster-chip {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+.cluster-chip .val { font-weight: 800; }
+.cluster-chip.filled { border-color: #a7f3d0; background: #ecfdf5; color: #065f46; }
+
+/* Dark mode: page-local light palette mapped to One UI tokens */
+body.dark { background: rgba(92,157,255,0.14); }
+body.dark .paste-card { background: var(--surface); }
+body.dark .paste-area { border-color: var(--border); color: var(--text); }
+body.dark .example-box { background: var(--surface-2); border-color: transparent; color: var(--text-2); }
+body.dark .cluster-chip { border-color: transparent; background: var(--surface-2); color: var(--text); }
+body.dark .cluster-chip.filled { background: rgba(52,199,89,0.14); color: #5fd88a; }
+</style>
+
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'career:home' %}" class="text-decoration-none">Career Guidance</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'career:degree_entry' %}" class="text-decoration-none">Degree</a></li>
+            <li class="breadcrumb-item active">Copy &amp; Paste Points</li>
+        </ol>
+    </nav>
+
+    <div class="paste-card p-4 p-md-5">
+
+        <!-- Header -->
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:52px;height:52px;background:#ecfdf5;">
+                <i class="bi bi-clipboard2-data-fill" style="font-size:1.5rem;color:#059669;"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Paste Your Cluster Points</h1>
+                <p class="text-muted small mb-0">
+                    Paste up to 18 cluster point values separated by spaces, commas, or new lines.
+                    Values must be between <strong>0 – 48</strong>.
+                </p>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible d-flex gap-2 align-items-start mb-3"
+             style="border-radius:10px;" role="alert">
+            <i class="bi bi-exclamation-triangle-fill text-warning mt-1 flex-shrink-0"></i>
+            <span class="small">{{ message }}</span>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+
+        {% if help_video %}
+        <div class="mb-4">
+            <div class="fw-semibold small mb-2"><i class="bi bi-play-circle-fill text-success me-1"></i>Watch: how to paste your cluster points</div>
+            <div class="ratio ratio-16x9 rounded-3 overflow-hidden bg-dark">
+                {% if help_video.kind == 'youtube' %}
+                <iframe src="{{ help_video.src }}" title="How to paste your cluster points" loading="lazy"
+                        allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                {% else %}
+                <video src="{{ help_video.src }}" controls preload="metadata" playsinline></video>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <form method="post" id="pasteForm">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">
+                    Cluster Points <span class="text-danger">*</span>
+                </label>
+                <textarea
+                    class="paste-area"
+                    name="cluster_data" aria-label="Paste your KUCCPS cluster results"
+                    id="pasteArea"
+                    placeholder="Paste your KUCCPS cluster results here directly from the results page..."
+                    oninput="livePreview(this.value)"
+                    required></textarea>
+
+                <div class="example-box mt-2">
+                    <strong>Supports KUCCPS copy-paste format:</strong><br>
+                    <code>Cluster 1<br>35.916&nbsp;&nbsp;&nbsp;Cluster 2<br>35.916&nbsp;&nbsp;&nbsp;Cluster 3<br>36.559<br>...</code><br>
+                    <span class="text-muted mt-1 d-block">Also works with plain numbers: <code>35.9 36.5 0.0 ...</code></span>
+                </div>
+            </div>
+
+            <!-- Live preview -->
+            <div id="preview-section" style="display:none;" class="mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="small fw-semibold text-muted">Preview (<span id="val-count">0</span> values detected)</span>
+                    <span class="small text-muted">Values map to clusters in order (Cluster 1 → Cluster 20)</span>
+                </div>
+                <div class="cluster-preview" id="cluster-preview"></div>
+            </div>
+
+            <div class="d-flex gap-3 align-items-center flex-wrap border-top pt-4">
+                <button type="submit" class="btn btn-paste">
+                    <i class="bi bi-arrow-right-circle me-2"></i>Process Cluster Points
+                </button>
+                <a href="{% url 'career:degree_entry' %}" class="btn btn-outline-secondary" style="border-radius:10px;">
+                    <i class="bi bi-arrow-left me-1"></i>Back
+                </a>
+                <a href="{% url 'career:degree_calculate' %}" class="btn btn-link text-muted small ms-auto">
+                    Calculate from grades instead →
+                </a>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function livePreview(raw) {
+    const section = document.getElementById('preview-section');
+    const preview = document.getElementById('cluster-preview');
+    const count   = document.getElementById('val-count');
+
+    // Try KUCCPS named format: "Cluster N\nVALUE" or "VALUE\tCluster N"
+    const namedRe = /Cluster\s+(\d+)\s+([\d.]+)/gi;
+    const pairs = {};
+    let m;
+    while ((m = namedRe.exec(raw)) !== null) {
+        const n = parseFloat(m[2]);
+        if (n >= 0 && n <= 48) pairs[parseInt(m[1])] = n;
+    }
+
+    let entries = Object.keys(pairs).sort((a,b) => a - b).map(k => ({ label: `C${k}`, val: pairs[k] }));
+
+    // Fallback: plain numbers
+    if (entries.length === 0) {
+        const nums = raw.trim().split(/[\s,;]+/)
+            .map(v => parseFloat(v))
+            .filter(n => !isNaN(n) && n >= 0 && n <= 48);
+        entries = nums.map((n, i) => ({ label: `C${i + 1}`, val: n }));
+    }
+
+    if (entries.length === 0) { section.style.display = 'none'; return; }
+
+    section.style.display = 'block';
+    count.textContent = entries.length;
+    preview.innerHTML = '';
+    entries.forEach(e => {
+        const chip = document.createElement('div');
+        chip.className = 'cluster-chip' + (e.val > 0 ? ' filled' : '');
+        chip.innerHTML = `<span>${e.label}</span><span class="val">${e.val.toFixed(1)}</span>`;
+        preview.appendChild(chip);
+    });
+}
+</script>
+{% endblock %}
+{% endblock %}

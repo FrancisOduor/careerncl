@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% load custom_filters static %}
+
+{% block title %}KCSE & KUCCPS Articles | Placement Tips & Career Guides | CareerNext{% endblock %}
+
+{% block meta %}<meta name="description" content="Read KCSE cluster points guides, KUCCPS placement tips, university application advice, and career guidance articles for Kenyan students.">{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "KCSE & KUCCPS Articles",
+  "description": "Placement guides, career tips and KCSE updates for Kenyan students",
+  "url": "{{ request.scheme }}://{{ request.get_host }}{% url 'resources:article_list' %}",
+  "publisher": {
+    "@type": "Organization",
+    "name": "CareerNext",
+    "url": "{{ request.scheme }}://{{ request.get_host }}"
+  }
+}
+</script>
+<style>
+/* ── Featured hero card ───────────────────────────────── */
+.news-hero-card {
+  position: relative; overflow: hidden;
+  border-radius: var(--radius); min-height: 380px;
+  display: flex; align-items: flex-end;
+  background: #1e3a8a;
+  text-decoration: none; color: inherit;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s;
+  box-shadow: 0 4px 24px rgba(30,58,138,.15);
+}
+.news-hero-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(30,58,138,.22); }
+.news-hero-card img.hero-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: 0;
+}
+.news-hero-card .hero-overlay {
+  position: absolute; inset: 0; z-index: 1;
+  background: rgba(10,20,50,0.88);
+}
+.news-hero-card .hero-body { position: relative; z-index: 2; padding: 2rem; width: 100%; }
+.hero-featured-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #f59e0b; color: #000; font-weight: 700;
+  font-size: .72rem; letter-spacing: .06em;
+  padding: 3px 10px; border-radius: 20px; text-transform: uppercase; margin-bottom: .75rem;
+}
+.hero-title { font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 800; color: #fff; line-height: 1.25; margin-bottom: .5rem; }
+.hero-meta { color: rgba(255,255,255,.7); font-size: .82rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+.hero-excerpt { color: rgba(255,255,255,.85); font-size: .95rem; line-height: 1.6; margin: .6rem 0 1rem; }
+
+/* ── Article cards ───────────────────────────────────── */
+.article-card {
+  display: flex; flex-direction: column; height: 100%;
+  border-radius: var(--radius-sm); overflow: hidden;
+  border: 1px solid var(--border); background: var(--white);
+  box-shadow: 0 2px 8px var(--shadow);
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s;
+  text-decoration: none; color: inherit;
+}
+.article-card:hover { transform: translateY(-5px); box-shadow: 0 12px 32px rgba(30,58,138,.15); color: inherit; }
+.article-card .thumb {
+  height: 180px; width: 100%; object-fit: cover; flex-shrink: 0;
+}
+.article-card .thumb-placeholder {
+  height: 180px; flex-shrink: 0;
+  background: #1e3a8a;
+  display: flex; align-items: center; justify-content: center;
+}
+.article-card .card-body-inner { padding: 1.1rem; display: flex; flex-direction: column; flex: 1; }
+.article-card .card-title { font-weight: 700; font-size: 1rem; line-height: 1.35; margin-bottom: .4rem; }
+.article-card .card-excerpt { font-size: .85rem; color: var(--muted); line-height: 1.55; flex: 1; }
+.article-card .card-footer-inner {
+  margin-top: .9rem; padding-top: .75rem; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+}
+.read-time { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; color: var(--muted); }
+.tag-pill {
+  display: inline-block; padding: 2px 10px; border-radius: 20px;
+  font-size: .72rem; font-weight: 600; text-decoration: none;
+  background: #e8f0fe; color: var(--primary);
+  transition: background .15s;
+}
+.tag-pill:hover { background: var(--primary); color: #fff; }
+.tag-pill.active { background: var(--primary); color: #fff; }
+
+/* ── Search bar ──────────────────────────────────────── */
+.news-search { position: relative; }
+.news-search input { padding-left: 2.6rem; border-radius: 8px; border: 1px solid var(--border); }
+.news-search .search-icon {
+  position: absolute; left: .85rem; top: 50%; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none;
+}
+
+/* ── Tag cloud ───────────────────────────────────────── */
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-hero photo-hero" style="--photo:url('{% static 'images/photos/notes-table.webp' %}');--photo-sm:url('{% static 'images/photos/notes-table-800.webp' %}');">
+  <div class="container">
+    <div class="row align-items-center gy-3">
+      <div class="col-md-7">
+        <div class="d-flex align-items-center gap-2 mb-1 opacity-75" style="font-size:.85rem;">
+          <i class="fas fa-newspaper"></i>
+          <span>CareerNext News &amp; Insights</span>
+        </div>
+        <h1 class="mb-1">News &amp; Articles</h1>
+        <p class="mb-0 opacity-75">Placement tips, career guides, and KCSE updates for Kenyan students.</p>
+      </div>
+      <div class="col-md-5">
+        <form method="get" class="news-search">
+          <i class="fas fa-search search-icon"></i>
+          <input type="search" name="q" value="{{ query }}" aria-label="Search articles" data-suggest="articles"
+                 class="form-control form-control-lg"
+                 placeholder="Search articles…"
+                 autocomplete="off">
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container py-4 pb-5">
+
+  <!-- Section nav -->
+  <div class="d-flex gap-2 mb-4 flex-wrap">
+    <a href="{% url 'resources:resource_list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="fas fa-file-pdf me-1 text-danger"></i>Guides &amp; PDFs
+    </a>
+    <span class="btn btn-primary-custom btn-sm" style="pointer-events:none;">
+      <i class="fas fa-newspaper me-1"></i>News &amp; Articles
+    </span>
+    <a href="{% url 'resources:kuccps_calendar' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="fas fa-calendar me-1 text-success"></i>KUCCPS Calendar
+    </a>
+  </div>
+
+  <!-- Tag cloud -->
+  {% if all_tags %}
+  <div class="tag-cloud mb-4">
+    <a href="{% url 'resources:article_list' %}{% if query %}?q={{ query }}{% endif %}"
+       class="tag-pill {% if not active_tag %}active{% endif %}">All</a>
+    {% for tag in all_tags %}
+    <a href="?tag={{ tag }}{% if query %}&q={{ query }}{% endif %}"
+       class="tag-pill {% if active_tag == tag %}active{% endif %}">{{ tag|title }}</a>
+    {% endfor %}
+    {% if active_tag %}
+    <a href="{% url 'resources:article_list' %}{% if query %}?q={{ query }}{% endif %}"
+       class="tag-pill" style="background:#fee2e2;color:#b91c1c;">
+      <i class="fas fa-times me-1"></i>Clear filter
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Active search notice -->
+  {% if query %}
+  <div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-4">
+    <i class="fas fa-search"></i>
+    <span>Results for <strong>"{{ query }}"</strong>:
+      {{ page_obj.paginator.count }} article{{ page_obj.paginator.count|pluralize }} found.
+      <a href="{% url 'resources:article_list' %}{% if active_tag %}?tag={{ active_tag }}{% endif %}" class="ms-2">Clear</a>
+    </span>
+  </div>
+  {% endif %}
+
+  <!-- Featured article -->
+  {% if featured and not query %}
+  <div class="mb-4">
+    <a href="{% url 'resources:article_detail' featured.slug %}" class="news-hero-card d-block">
+      {% if featured.thumbnail %}
+      <img src="{{ featured.thumbnail.url }}" class="hero-bg" alt="{{ featured.title }}" loading="lazy">
+      {% endif %}
+      <div class="hero-overlay"></div>
+      <div class="hero-body">
+        <div class="hero-featured-badge"><i class="fas fa-star me-1"></i>Featured</div>
+        <h2 class="hero-title">{{ featured.title }}</h2>
+        {% if featured.excerpt %}
+        <p class="hero-excerpt d-none d-md-block">{{ featured.excerpt|truncatechars:160 }}</p>
+        {% endif %}
+        <div class="hero-meta">
+          {% if featured.author %}<span><i class="fas fa-user me-1"></i>{{ featured.author }}</span>{% endif %}
+          <span><i class="fas fa-calendar me-1"></i>{{ featured.created_at|date:"d M Y" }}</span>
+          <span><i class="fas fa-clock me-1"></i>{{ featured.reading_time }} min read</span>
+          {% for tag in featured.get_tags_list|slice:":3" %}
+          <span class="badge bg-white bg-opacity-20 text-white">{{ tag }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- Article grid -->
+  {% if page_obj %}
+  <div class="row g-4">
+    {% for article in page_obj %}
+    <div class="col-sm-6 col-lg-4 reveal">
+      <a href="{% url 'resources:article_detail' article.slug %}"
+         class="d-flex flex-column h-100 text-decoration-none rounded-4 overflow-hidden hv-lift hv-lift-blue"
+         style="background:var(--surface);border:1.5px solid var(--border);box-shadow:var(--shadow-sm);
+                transition:box-shadow 0.2s,transform 0.2s,border-color 0.2s;">
+        {% if article.thumbnail %}
+        <img src="{{ article.thumbnail.url }}" alt="{{ article.title }}" loading="lazy"
+             style="width:100%;height:160px;object-fit:cover;">
+        {% else %}
+        <div style="height:160px;background:#1e3a8a;
+                    display:flex;align-items:center;justify-content:center;">
+          <i class="fas fa-file-alt" style="font-size:2rem;color:rgba(255,255,255,0.5);"></i>
+        </div>
+        {% endif %}
+        <div class="p-4 d-flex flex-column flex-grow-1">
+          {% if article.featured %}
+          <span style="font-size:0.7rem;font-weight:700;padding:2px 9px;border-radius:20px;
+                       background:#fef3c7;color:#92400e;margin-bottom:0.5rem;display:inline-block;width:fit-content;">
+            <i class="fas fa-star me-1" style="font-size:0.55rem;"></i>Featured
+          </span>
+          {% endif %}
+          {% if article.tags %}
+          <div class="mb-2">
+            {% for tag in article.get_tags_list|slice:":2" %}
+            <span class="tag-pill me-1" style="pointer-events:none;">{{ tag }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <div class="fw-800 flex-grow-1" style="font-size:0.92rem;line-height:1.4;color:var(--text);
+               display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+            {{ article.title }}
+          </div>
+          {% if article.excerpt %}
+          <p style="font-size:0.78rem;color:var(--text-2);line-height:1.5;margin:0.5rem 0 0;
+               display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+            {{ article.excerpt|truncatechars:110 }}
+          </p>
+          {% endif %}
+          <div class="d-flex align-items-center justify-content-between mt-3 pt-3"
+               style="border-top:1px solid var(--border);">
+            <span style="font-size:0.7rem;color:var(--text-3);">
+              <i class="fas fa-clock me-1"></i>{{ article.reading_time }} min read
+            </span>
+            <span style="font-size:0.7rem;color:var(--text-3);">
+              {{ article.created_at|date:"d M Y" }}
+            </span>
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+  <nav class="mt-5" aria-label="Article pages">
+    <ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if active_tag %}&tag={{ active_tag }}{% endif %}{% if query %}&q={{ query }}{% endif %}">
+          <i class="fas fa-chevron-left"></i>
+        </a>
+      </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+      <li class="page-item {% if num == page_obj.number %}active{% endif %}">
+        <a class="page-link" href="?page={{ num }}{% if active_tag %}&tag={{ active_tag }}{% endif %}{% if query %}&q={{ query }}{% endif %}">{{ num }}</a>
+      </li>
+      {% endfor %}
+      {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if active_tag %}&tag={{ active_tag }}{% endif %}{% if query %}&q={{ query }}{% endif %}">
+          <i class="fas fa-chevron-right"></i>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="text-center py-5 my-3">
+    <i class="fas fa-newspaper fa-4x text-muted mb-3 d-block"></i>
+    <h5 class="fw-bold">No articles found</h5>
+    <p class="text-muted">
+      {% if query %}No results for "{{ query }}".{% elif active_tag %}Nothing tagged "{{ active_tag }}" yet.{% else %}Check back soon, articles are on the way.{% endif %}
+    </p>
+    <a href="{% url 'resources:article_list' %}" class="btn btn-outline-primary btn-sm">
+      <i class="fas fa-arrow-left me-1"></i>All Articles
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

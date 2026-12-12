@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Enter Cluster Points: Find KUCCPS Eligible Courses in Kenya | CareerNext{% endblock %}
+
+{% block content %}
+
+
+<style>
+/* ── animations ── */
+@keyframes cardIn {
+    from { opacity: 0; transform: translateX(-18px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes iconBounce {
+    0%   { transform: scale(1); }
+    45%  { transform: scale(1.2); }
+    72%  { transform: scale(0.95); }
+    100% { transform: scale(1.08); }
+}
+@keyframes ringPulse {
+    0%   { box-shadow: 0 0 0 0 var(--ring, rgba(79,70,229,0.35)); }
+    60%  { box-shadow: 0 0 0 7px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+body { background: #f0f4ff; }
+
+.options-wrap { max-width: 680px; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
+
+.step-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: #dcfce7; color: #15803d; border: 1px solid #86efac;
+    border-radius: 20px; font-size: 0.78rem; font-weight: 700; padding: 4px 14px; margin-bottom: 1rem;
+}
+
+/* ── card base ── */
+.opt-card {
+    position: relative; overflow: hidden;
+    background: #fff;
+    border: 2px solid var(--accent-border, #e2e8f0);
+    border-radius: 14px;
+    padding: 1.4rem 1.5rem;
+    display: flex; align-items: center; gap: 1.25rem;
+    cursor: pointer;
+    transition:
+        transform    0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow   0.26s ease,
+        border-color 0.22s ease;
+    text-decoration: none; color: inherit;
+    width: 100%; text-align: left; margin-bottom: 0.85rem;
+    animation: cardIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform;
+}
+.opt-card:nth-of-type(1), form:nth-of-type(1) .opt-card { animation-delay: 0.06s; }
+form:nth-of-type(2) .opt-card { animation-delay: 0.15s; }
+form:nth-of-type(3) .opt-card { animation-delay: 0.24s; }
+form:nth-of-type(4) .opt-card { animation-delay: 0.33s; }
+
+/* hover lift */
+.opt-card:hover {
+    transform: translateY(-5px) scale(1.01);
+    border-color: var(--accent, #4f46e5);
+    box-shadow: 0 12px 32px var(--shadow, rgba(79,70,229,0.14));
+    text-decoration: none; color: inherit;
+}
+.opt-card:active { transform: translateY(-2px) scale(0.99); transition-duration: 0.1s; }
+
+/* per-card accent tokens */
+.opt-card.primary { --accent:#4f46e5; --accent-border:#c7d2fe; --ring:rgba(79,70,229,0.35); --shadow:rgba(79,70,229,0.16); background:#f5f3ff; }
+.opt-card.upload  { --accent:#0891b2; --accent-border:#a5f3fc; --ring:rgba(8,145,178,0.35);  --shadow:rgba(8,145,178,0.14); }
+.opt-card.paste   { --accent:#059669; --accent-border:#6ee7b7; --ring:rgba(5,150,105,0.35);  --shadow:rgba(5,150,105,0.14); }
+.opt-card.manual  { --accent:#d97706; --accent-border:#fde68a; --ring:rgba(217,119,6,0.35);  --shadow:rgba(217,119,6,0.14); }
+
+/* icon */
+.opt-icon {
+    width: 54px; height: 54px; border-radius: 13px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.45rem; flex-shrink: 0;
+    transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+.opt-card.primary .opt-icon { background: #4f46e5; color: #fff; }
+.opt-card.upload  .opt-icon { background: #ecfeff; color: #0891b2; }
+.opt-card.paste   .opt-icon { background: #ecfdf5; color: #059669; }
+.opt-card.manual  .opt-icon { background: #fffbeb; color: #d97706; }
+
+.opt-card:hover .opt-icon {
+    animation: iconBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+               ringPulse  0.52s ease forwards;
+}
+
+.opt-title { font-size: 1rem; font-weight: 700; color: #1e293b; margin-bottom: 2px; transition: color 0.2s; }
+.opt-card.primary .opt-title { color: #3730a3; }
+.opt-card:hover .opt-title   { color: var(--accent); }
+
+.opt-desc { font-size: 0.8rem; color: #64748b; line-height: 1.4; }
+
+.recommended-badge {
+    font-size: 0.7rem; font-weight: 700;
+    background: #4f46e5; color: #fff; border-radius: 4px;
+    padding: 2px 7px; margin-left: 8px; vertical-align: middle; letter-spacing: 0.04em;
+}
+
+.opt-arrow { margin-left: auto; color: #94a3b8; font-size: 1.1rem; flex-shrink: 0; transition: color 0.2s, transform 0.2s; }
+.opt-card.primary .opt-arrow { color: #4f46e5; }
+.opt-card:hover .opt-arrow   { color: var(--accent); transform: translateX(3px); }
+
+/* ── dark mode ── */
+body.dark { background: var(--bg); }
+body.dark .opt-card {
+    background: var(--surface);
+    --accent-border: rgba(255, 255, 255, 0.09);
+}
+body.dark .opt-card.primary { background: rgba(79,70,229,0.16); --accent-border: rgba(99,102,241,0.35); }
+body.dark .opt-title { color: var(--text); }
+body.dark .opt-card.primary .opt-title { color: #a5b4fc; }
+body.dark .opt-desc  { color: var(--text-2); }
+body.dark .opt-card.upload .opt-icon { background: rgba(8,145,178,0.18);  color: #67e8f9; }
+body.dark .opt-card.paste  .opt-icon { background: rgba(5,150,105,0.18);  color: #6ee7b7; }
+body.dark .opt-card.manual .opt-icon { background: rgba(217,119,6,0.18);  color: #fcd34d; }
+body.dark .step-badge { background: rgba(22,163,74,0.15); color: #86efac; border-color: rgba(34,197,94,0.3); }
+body.dark h1.fw-bold { color: var(--text) !important; }
+body.dark .options-wrap p.text-muted { color: var(--text-2) !important; }
+
+/* Dark mode: page-local light palette mapped to One UI tokens */
+body.dark { background: rgba(92,157,255,0.14); }
+body.dark .opt-card.primary .opt-arrow { color: #b39dff; }
+</style>
+
+<div class="options-wrap">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'career:home' %}" class="text-decoration-none">Career Guidance</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'career:degree_calculate' %}" class="text-decoration-none">Enter Grades</a></li>
+            <li class="breadcrumb-item active">Choose Method</li>
+        </ol>
+    </nav>
+
+    <!-- Step indicator -->
+    {% if has_grades %}
+    <div class="step-badge">
+        <i class="bi bi-check-circle-fill"></i>
+        Grades saved, subject requirements will be applied to your results
+    </div>
+    {% endif %}
+
+    <h1 class="h2 fw-bold mb-1" style="color:#1e293b;">How would you like to get your cluster points?</h1>
+    <p class="text-muted mb-4" style="font-size:0.9rem;">
+        Choose the most convenient option below. Your KCSE grades are already saved.
+    </p>
+
+    <!-- Option 1: Use the calculator -->
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="calculate">
+        <button type="submit" class="opt-card primary">
+            <div class="opt-icon"><i class="bi bi-calculator-fill"></i></div>
+            <div>
+                <div class="opt-title">Calculate from Grades <span class="recommended-badge">RECOMMENDED</span></div>
+                <div class="opt-desc">We automatically compute your cluster points from the grades you just entered. Fast and accurate.</div>
+            </div>
+            <i class="bi bi-arrow-right opt-arrow"></i>
+        </button>
+    </form>
+
+    <!-- Option 2: Upload cluster points screenshot -->
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="upload">
+        <button type="submit" class="opt-card upload">
+            <div class="opt-icon"><i class="bi bi-image-fill"></i></div>
+            <div>
+                <div class="opt-title">Upload Cluster Points Screenshot</div>
+                <div class="opt-desc">Take a screenshot or photo of your KUCCPS cluster points, we'll read the values automatically.</div>
+            </div>
+            <i class="bi bi-arrow-right opt-arrow"></i>
+        </button>
+    </form>
+
+    <!-- Option 3: Paste cluster values -->
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="paste">
+        <button type="submit" class="opt-card paste">
+            <div class="opt-icon"><i class="bi bi-clipboard2-data-fill"></i></div>
+            <div>
+                <div class="opt-title">Paste Cluster Values</div>
+                <div class="opt-desc">Already know your cluster points? Paste the values directly from your KUCCPS result.</div>
+            </div>
+            <i class="bi bi-arrow-right opt-arrow"></i>
+        </button>
+    </form>
+
+    <!-- Option 4: Enter manually -->
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="manual">
+        <button type="submit" class="opt-card manual">
+            <div class="opt-icon"><i class="bi bi-pencil-square"></i></div>
+            <div>
+                <div class="opt-title">Enter Cluster Points Manually</div>
+                <div class="opt-desc">Type in your cluster point values yourself, one cluster group at a time.</div>
+            </div>
+            <i class="bi bi-arrow-right opt-arrow"></i>
+        </button>
+    </form>
+
+</div>
+{% endblock %}

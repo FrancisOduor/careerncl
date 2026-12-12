@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block footer %}{% endblock %}
+{% load widget_tweaks %}
+{% load static %}
+{% load socialaccount %}
+
+{% block robots %}noindex, follow{% endblock %}
+{% block title %}Sign In | CareerNext{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-split">
+
+    <!-- Left brand panel -->
+    <div class="auth-panel-left" style="--auth-photo:url('{% static 'images/photos/cafe-chat-800.webp' %}');">
+      <a href="{% url 'home' %}" class="auth-panel-logo text-decoration-none">
+        <img src="{% static 'img/cn.jpeg' %}" alt="CareerNext" height="40" style="height:40px;width:auto;">
+      </a>
+
+      <div>
+        <h2 class="auth-panel-title">Welcome back to your future</h2>
+        <p class="auth-panel-sub">Completely free for every KCSE student. Pick up your KUCCPS placement planning right where you left off.</p>
+      </div>
+
+      <ul class="auth-panel-features">
+        <li>
+          <div class="auth-feat-icon"><i class="fas fa-calculator"></i></div>
+          <span>Instant cluster point calculation for all 18 KUCCPS clusters</span>
+        </li>
+        <li>
+          <div class="auth-feat-icon"><i class="fas fa-cafe-chat-cap"></i></div>
+          <span>Find courses at 60+ universities, KMTCs, TVETs &amp; TTCs</span>
+        </li>
+        <li>
+          <div class="auth-feat-icon"><i class="fas fa-brain"></i></div>
+          <span>AI career advisor matching your grades to ideal careers</span>
+        </li>
+        <li>
+          <div class="auth-feat-icon"><i class="fas fa-bookmark"></i></div>
+          <span>Save courses and get cut-off alerts for your combinations</span>
+        </li>
+      </ul>
+
+      <div class="auth-panel-badge">
+        Completely free for KCSE students &nbsp;·&nbsp; Built for KUCCPS placement
+      </div>
+    </div>
+
+    <!-- Right form panel -->
+    <div class="auth-panel-right">
+      <h1>Welcome back</h1>
+      <p class="auth-panel-sub-text">Login to continue your career journey</p>
+
+      {% if GOOGLE_OAUTH_AVAILABLE %}
+      {% include "accounts/_inapp_browser_notice.html" %}
+      <a href="/accounts/google/login/?next={{ request.GET.next|urlencode }}"
+         class="btn-google" role="button"
+         style="background:#ffffff;color:#1f2937;border:1.5px solid #d1d5db;">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Continue with Google
+      </a>
+      <div class="auth-divider"><span>or sign in with email</span></div>
+      {% endif %}
+
+      <form method="POST" novalidate id="login-form">
+        {% csrf_token %}
+        {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 px-3 mb-3" style="font-size:0.82rem;border-radius:8px;">
+          <i class="fas fa-exclamation-circle me-2"></i>{{ form.non_field_errors|striptags }}
+        </div>
+        {% endif %}
+
+        <div class="auth-field">
+          <label for="{{ form.email.id_for_label }}">Email address</label>
+          {{ form.email|add_class:"form-control"|attr:"placeholder:you@example.com"|attr:"autocomplete:email"|attr:"inputmode:email"|attr:"autofocus" }}
+          {% if form.email.errors %}
+          <div class="field-error"><i class="fas fa-exclamation-circle"></i>{{ form.email.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <div class="auth-field">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
+            <label for="{{ form.password.id_for_label }}" style="margin-bottom:0;">Password</label>
+            <a href="{% url 'account_reset_password' %}" style="font-size:0.76rem;color:#1a63d6;font-weight:700;text-decoration:none;">Forgot password?</a>
+          </div>
+          <div class="auth-pw-wrap">
+            {{ form.password|add_class:"form-control"|attr:"placeholder:Enter your password"|attr:"autocomplete:current-password" }}
+            <button type="button" class="auth-pw-toggle" onclick="authTogglePw(this)" aria-label="Show or hide password">
+              <i class="far fa-eye"></i>
+            </button>
+          </div>
+          {% if form.password.errors %}
+          <div class="field-error"><i class="fas fa-exclamation-circle"></i>{{ form.password.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        {% include "accounts/_turnstile.html" %}
+
+        <button type="submit" class="btn-auth-submit" id="login-submit">
+          <i class="fas fa-sign-in-alt me-2"></i>Sign In
+        </button>
+      </form>
+
+      <p class="auth-bottom-link">
+        Don't have an account? <a href="{% url 'accounts:register' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Register Now</a>
+      </p>
+    </div><!-- /auth-panel-right -->
+
+  </div>
+</div>
+
+<script>
+function authTogglePw(btn) {
+  var wrap = btn.closest('.auth-pw-wrap');
+  var inp  = wrap.querySelector('input');
+  var icon = btn.querySelector('i');
+  if (inp.type === 'password') { inp.type = 'text'; icon.className = 'far fa-eye-slash'; }
+  else { inp.type = 'password'; icon.className = 'far fa-eye'; }
+}
+(function () {
+  var form = document.getElementById('login-form');
+  var btn  = document.getElementById('login-submit');
+  var originalHTML = btn.innerHTML;
+
+  function resetBtn() {
+    btn.innerHTML = originalHTML;
+    btn.style.opacity = '';
+    btn.disabled = false;
+  }
+
+  form.addEventListener('submit', function() {
+    btn.textContent = 'Signing in…';
+    btn.style.opacity = '0.75';
+    btn.disabled = true;
+    // Fallback: re-enable if navigation never happens (network error, etc.)
+    setTimeout(resetBtn, 8000);
+  });
+
+  // Restore the button when the page is served from the back/forward cache
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) resetBtn();
+  });
+})();
+</script>
+{% endblock %}

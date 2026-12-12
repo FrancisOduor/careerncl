@@ -1,0 +1,521 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Mentorship: Talk to a Real Student | CareerNext{% endblock %}
+
+{% block meta %}<meta name="description" content="Talk to real students and graduates already studying the course you want. Book affordable one-on-one mentorship sessions and get honest answers before you choose.">{% endblock %}
+{% block robots %}{% if noindex %}noindex, follow{% else %}index, follow{% endif %}{% endblock %}
+{% block og_meta %}
+<meta property="og:title" content="Mentorship: Talk to a Real Student | CareerNext">
+<meta property="og:description" content="Book a one-on-one call with a verified student already studying the course you want. KES {{ global_session_price }}, paid by M-Pesa.">
+{% endblock %}
+{% block twitter_meta %}
+<meta name="twitter:title" content="Mentorship: Talk to a Real Student | CareerNext">
+<meta name="twitter:description" content="Book a one-on-one call with a verified student already studying the course you want.">
+{% endblock %}
+{% block extra_schema %}<script type="application/ld+json">{{ json_ld|safe }}</script>{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ──────────────────────────────────────────────────────────────── -->
+<div class="mentor-hero photo-hero py-5 mb-0" style="--photo:url('{% static 'images/photos/mentoring.webp' %}');--photo-sm:url('{% static 'images/photos/mentoring-800.webp' %}');">
+  <div class="container">
+    <div class="row justify-content-center text-center">
+      <div class="col-lg-7">
+        <span class="badge bg-white bg-opacity-20 text-white fw-semibold px-3 py-2 rounded-pill mb-3 d-inline-flex align-items-center gap-2" style="border:1px solid rgba(255,255,255,.3);">
+          <i class="bi bi-patch-check-fill text-warning"></i> Verified Current Students
+        </span>
+        <h1 class="display-5 fw-800 mb-3" style="color:#fff;letter-spacing:-.5px;">
+          Talk to Someone Already There
+        </h1>
+        <p class="mb-4" style="color:rgba(255,255,255,.85);font-size:1.1rem;max-width:520px;margin:0 auto 1.5rem;">
+          15-minute WhatsApp call with a real university or KMTC student. Honest answers, real insights. <strong style="color:#fde68a;">KES {{ global_session_price }}.</strong>
+        </p>
+
+        <!-- Trust pills -->
+        <div class="d-flex flex-wrap justify-content-center gap-3 mb-4">
+          <div class="hero-pill"><i class="bi bi-clock me-1"></i>15-min session</div>
+          <div class="hero-pill"><i class="bi bi-phone me-1"></i>M-Pesa payment</div>
+          <div class="hero-pill"><i class="bi bi-shield-check me-1"></i>ID-verified mentors</div>
+        </div>
+
+        {% if user.is_authenticated %}
+          {% if not user.mentor_profile %}
+            {% if mentor_signup_enabled %}
+            <a href="{% url 'mentorship:become_mentor' %}" class="btn btn-warning fw-700 rounded-pill px-4 py-2">
+              <i class="bi bi-mortarboard me-2"></i>Become a Mentor
+            </a>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'mentorship:dashboard' %}" class="btn btn-warning fw-700 rounded-pill px-4 py-2">
+              <i class="bi bi-speedometer2 me-2"></i>My Mentor Dashboard
+            </a>
+          {% endif %}
+        {% elif mentor_signup_enabled %}
+          <a href="{% url 'mentorship:become_mentor' %}" class="btn btn-warning fw-700 rounded-pill px-4 py-2">
+            <i class="bi bi-mortarboard me-2"></i>Become a Mentor
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── How it works strip ──────────────────────────────────────────────── -->
+<div class="hiw-strip py-3 mb-4">
+  <div class="container">
+    <div class="row g-0 justify-content-center text-center">
+      <div class="col-auto hiw-step">
+        <div class="hiw-num">1</div>
+        <div class="hiw-label">Find a mentor<br><span>Search by course</span></div>
+      </div>
+      <div class="col-auto hiw-arrow"><i class="bi bi-chevron-right"></i></div>
+      <div class="col-auto hiw-step">
+        <div class="hiw-num">2</div>
+        <div class="hiw-label">Book a slot<br><span>Pick a time</span></div>
+      </div>
+      <div class="col-auto hiw-arrow"><i class="bi bi-chevron-right"></i></div>
+      <div class="col-auto hiw-step">
+        <div class="hiw-num">3</div>
+        <div class="hiw-label">Pay KES {{ global_session_price }}<br><span>via M-Pesa</span></div>
+      </div>
+      <div class="col-auto hiw-arrow"><i class="bi bi-chevron-right"></i></div>
+      <div class="col-auto hiw-step">
+        <div class="hiw-num">4</div>
+        <div class="hiw-label">WhatsApp call<br><span>Short call, real talk</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Search & Filters ────────────────────────────────────────────────── -->
+<div class="container mb-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
+        <form method="get">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md">
+              <div class="input-group input-group-lg">
+                <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3">
+                  <i class="bi bi-search text-muted"></i>
+                </span>
+                <input
+                  type="text" name="q" value="{{ query }}" aria-label="Search mentors" data-suggest="mentors"
+                  class="form-control border-start-0 rounded-end-pill pe-4"
+                  style="box-shadow:none;"
+                  placeholder="Search by course, university, or name…"
+                >
+              </div>
+            </div>
+            <div class="col-6 col-md-auto">
+              <select name="institution" aria-label="Filter by institution" class="form-select rounded-pill">
+                <option value="">All Institutions</option>
+                {% for inst in institutions %}
+                  <option value="{{ inst.pk }}" {% if filter_institution == inst.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ inst.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6 col-md-auto">
+              <select name="year" aria-label="Filter by year of study" class="form-select rounded-pill">
+                <option value="">Any Year</option>
+                {% for val, label in year_choices %}
+                  <option value="{{ val }}" {% if filter_year == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6 col-md-auto">
+              <select name="rating" aria-label="Filter by minimum rating" class="form-select rounded-pill">
+                <option value="">Any Rating</option>
+                <option value="4" {% if filter_rating == "4" %}selected{% endif %}>★★★★+ (4+)</option>
+                <option value="3" {% if filter_rating == "3" %}selected{% endif %}>★★★+ (3+)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-auto d-flex gap-2">
+              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold flex-grow-1">Search</button>
+              {% if query or filter_institution or filter_year or filter_rating %}
+                <a href="{% url 'mentorship:directory' %}" class="btn btn-outline-secondary rounded-pill px-3" title="Clear filters">
+                  <i class="bi bi-x-lg"></i>
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Expert mentors (pinned above results, any course) ──────────────── -->
+{% if experts %}
+<div class="container mb-5" id="experts">
+  <div class="mb-3">
+    <h5 class="fw-700 mb-1"><i class="bi bi-patch-check-fill text-warning me-1"></i>Talk to an Expert</h5>
+    <p class="text-muted small mb-0">Experienced professionals who can guide you on any course or career. Not sure what to choose? Start here.</p>
+  </div>
+  <div class="row g-4">
+    {% for mentor in experts %}
+      {% include 'mentorship/_mentor_card.html' %}
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Results ────────────────────────────────────────────────────────── -->
+<div class="container pb-5">
+
+  {% if mentors %}
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+      <h6 class="fw-700 mb-0 text-muted" style="font-size:.85rem;letter-spacing:.02em;">
+        {{ total_count }}
+        {% if experts %}student {% endif %}mentor{{ total_count|pluralize }}
+        {% if query %}for "{{ query }}"{% endif %}
+      </h6>
+      {% if query or filter_institution or filter_year or filter_rating %}
+        <a href="{% url 'mentorship:directory' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+          <i class="bi bi-x-circle me-1"></i>Clear filters
+        </a>
+      {% endif %}
+    </div>
+
+    <div class="row g-4" id="mentor-grid">
+      {% include 'mentorship/_mentor_items_partial.html' %}
+    </div>
+
+  {% else %}
+    <!-- Empty state -->
+    <div class="text-center py-5">
+      <div class="empty-icon mb-3">
+        <i class="bi bi-people"></i>
+      </div>
+      {% if query %}
+        <h5 class="fw-700 mb-2">No mentors match "{{ query }}"</h5>
+        <p class="text-muted small mb-4">Try a different course name or university, or clear all filters.</p>
+        <a href="{% url 'mentorship:directory' %}" class="btn btn-outline-primary rounded-pill px-4">Clear search</a>
+      {% else %}
+        <h5 class="fw-700 mb-2">No student mentors yet</h5>
+        <p class="text-muted small mb-4">Check back soon{% if mentor_signup_enabled %}, or be the first mentor in your course!{% endif %}</p>
+        {% if mentor_signup_enabled %}
+        <a href="{% url 'mentorship:become_mentor' %}" class="btn btn-primary rounded-pill px-4 fw-semibold">Become a Mentor</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  {% endif %}
+
+</div>
+
+<!-- ── FAQ ────────────────────────────────────────────────────────────── -->
+<section class="container pb-5" aria-labelledby="mentorship-faq">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <h2 id="mentorship-faq" class="h4 fw-700 mb-3">Mentorship questions, answered</h2>
+      {% for q, a in faqs %}
+      <details class="mb-2 p-3 rounded-3 border">
+        <summary class="fw-semibold">{{ q }}</summary>
+        <p class="text-muted small mb-0 mt-2">{{ a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<style>
+/* ── Hero ── */
+.mentor-hero {
+  background: #1e3a8a;
+  position: relative;
+  overflow: hidden;
+}
+.mentor-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.hero-pill {
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.25);
+  color: #fff;
+  font-size: .8rem;
+  padding: .35rem .9rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* ── How it works ── */
+.hiw-strip {
+  background: #f8faff;
+  border-bottom: 1px solid #e9eeff;
+}
+.hiw-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  padding: .5rem 1.2rem;
+}
+.hiw-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1e3a8a;
+  color: #fff;
+  font-weight: 800;
+  font-size: .85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hiw-label {
+  font-size: .75rem;
+  font-weight: 700;
+  color: #1e293b;
+  text-align: center;
+  line-height: 1.3;
+}
+.hiw-label span {
+  font-weight: 400;
+  color: #64748b;
+}
+.hiw-arrow {
+  display: flex;
+  align-items: center;
+  color: #94a3b8;
+  font-size: .9rem;
+  padding: 0 .25rem;
+}
+@media(max-width:576px){ .hiw-arrow { display: none; } }
+
+/* ── Mentor card ── */
+.mc {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 2px 16px rgba(30,58,138,.07);
+  border: 1px solid #e9eeff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow .22s, transform .22s;
+}
+.mc:hover {
+  box-shadow: 0 10px 36px rgba(30,58,138,.15);
+  transform: translateY(-3px);
+}
+
+/* Header */
+.mc-header {
+  background: #1e3a8a;
+  padding: 1.1rem 1.25rem .9rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.mc-avatar-wrap { position: relative; display: inline-block; }
+.mc-avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mc-avatar-initials {
+  background: rgba(255,255,255,.2);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #fff;
+}
+.mc-dot {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2.5px solid #1e3a8a;
+}
+.mc-dot-open  { background: #4ade80; }
+.mc-dot-closed { background: #94a3b8; }
+.mc-price {
+  font-size: .72rem;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(255,255,255,.18);
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 999px;
+  padding: .25rem .7rem;
+  white-space: nowrap;
+  align-self: flex-start;
+  margin-top: .15rem;
+}
+
+/* Body */
+.mc-body {
+  padding: 1.1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.mc-name-row { margin-bottom: .2rem; }
+.mc-name {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0;
+  color: #1e293b;
+}
+/* Expert mentor card: flat deep emerald (students are deep blue), no gradient */
+.mc.mc-expert { border: 1px solid #065f46; box-shadow: 0 2px 16px rgba(6,95,70,.14); }
+.mc-expert .mc-header {
+  background-color: #064e3b;
+  background-image: linear-gradient(rgba(6,78,59,.9), rgba(6,78,59,.9)), url('{% static "images/photos/team-laptop-800.webp" %}');
+  background-size: cover; background-position: center;
+}
+.mc-expert .mc-avatar { border-color: #fbbf24; }
+.mc-expert .mc-avatar-initials { background: rgba(255,255,255,.14); color: #fff; }
+.mc-expert .mc-dot { border-color: #064e3b; }
+.mc-expert .mc-price { background: #fbbf24; color: #064e3b; border-color: #fbbf24; }
+.mc-expert .mc-cta.btn-primary { background: #065f46; border-color: #065f46; }
+.mc-expert .mc-cta.btn-primary:hover { background: #064e3b; border-color: #064e3b; }
+.mc-price small { font-weight: 600; opacity: .8; }
+.mc-name-row { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.mc-name-row .mc-name { min-width: 0; }
+.mc-expert-badge {
+  display: inline-flex; align-items: center; gap: .25rem; flex-shrink: 0;
+  font-size: .68rem; font-weight: 700;
+  color: #065f46; background: #d1fae5; border: 1px solid #6ee7b7;
+  border-radius: 999px; padding: .1rem .5rem; white-space: nowrap;
+}
+.mc-headline { font-size: .8rem; font-weight: 600; color: #475569; margin: .1rem 0 .55rem; }
+.mc-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .7rem; }
+.mc-chip {
+  display: inline-flex; align-items: center; gap: .3rem;
+  font-size: .72rem; font-weight: 600; color: #475569;
+  background: #f1f5f9; border-radius: 999px; padding: .2rem .6rem; white-space: nowrap;
+}
+.mc-chip i { color: #065f46; font-size: .75rem; }
+.mc-more { align-self: flex-end; margin-top: .55rem; font-size: .74rem; font-weight: 600; color: #065f46; text-decoration: none; }
+.mc-more:hover { text-decoration: underline; }
+body.dark .mc-more { color: var(--primary-light); }
+body.dark .mc.mc-expert { border-color: #047857; box-shadow: none; }
+body.dark .mc-expert .mc-header { background: #064e3b; }
+body.dark .mc-expert .mc-dot { border-color: #064e3b; }
+body.dark .mc-expert-badge { background: rgba(52,211,153,.16); border-color: rgba(52,211,153,.45); color: #6ee7b7; }
+body.dark .mc-expert .mc-more { color: #6ee7b7; }
+body.dark .mc-headline { color: var(--text-2); }
+body.dark .mc-chip { background: var(--surface-2); color: var(--text-2); }
+body.dark .mc-chip i { color: #6ee7b7; }
+
+.mc-year {
+  font-size: .73rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* Rating */
+.mc-rating {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: .35rem 0 .65rem;
+}
+.mc-stars i {
+  font-size: .72rem;
+  color: #f59e0b;
+}
+.mc-rating-txt {
+  font-size: .72rem;
+  color: #64748b;
+}
+.mc-new-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #0369a1;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 999px;
+  padding: .15rem .55rem;
+  margin: .35rem 0 .65rem;
+}
+
+/* Meta rows */
+.mc-meta { display: flex; flex-direction: column; gap: .28rem; margin-bottom: .6rem; }
+.mc-meta-row {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: .78rem;
+  color: #475569;
+  min-width: 0;
+}
+.mc-meta-row i { flex-shrink: 0; font-size: .8rem; color: #3b82f6; }
+.mc-meta-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Bio */
+.mc-bio {
+  font-size: .8rem;
+  color: #64748b;
+  margin: 0 0 .75rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.55;
+}
+
+/* Footer */
+.mc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: auto;
+}
+.mc-avail {
+  font-size: .7rem;
+  font-weight: 700;
+  padding: .28rem .7rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.mc-avail-open  { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+.mc-avail-closed { background:#f8fafc; color:#64748b; border:1px solid #e2e8f0; }
+.mc-cta { font-size: .8rem; }
+
+/* ── Empty state ── */
+.empty-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: #94a3b8;
+  margin: 0 auto;
+}
+
+/* ── Dark mode ── */
+body.dark .mc { background:var(--surface); border-color: transparent; }
+body.dark .mc-name { color:#e2e8f0; }
+body.dark .mc-meta-row { color:#94a3b8; }
+body.dark .mc-bio { color:#94a3b8; }
+body.dark .mc-avail-closed { background:var(--surface-3); color:var(--text-3); border-color:var(--border); }
+body.dark .mc-dot { border-color:var(--surface); }
+body.dark .hiw-strip { background:var(--surface); border-bottom-color:var(--border); }
+body.dark .hiw-label { color:#e2e8f0; }
+body.dark .empty-icon { background:var(--surface-2); color:var(--text-3); }
+body.dark .hero-pill { background:rgba(255,255,255,.1); }
+
+/* Dark mode: page-local light palette mapped to One UI tokens */
+body.dark .hiw-label span { color: var(--text-2); }
+body.dark .mc-year { color: var(--text-2); }
+body.dark .mc-rating-txt { color: var(--text-2); }
+body.dark .mc-new-badge { background: rgba(92,157,255,0.14); color: #64d2ff; }
+body.dark .mc-avail-open { background: rgba(52,199,89,0.14); border-color: rgba(52,199,89,0.45); color: #5fd88a; }
+</style>
+
+{% endblock %}

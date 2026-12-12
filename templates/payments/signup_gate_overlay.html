@@ -1,0 +1,41 @@
+{% load static %}
+{% comment %}
+  Guest signup gate overlay — shown instead of paywall when feature requires login.
+  Required context: total_count, gate_items, gate_subtext (optional)
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'css/payments.css' %}">
+
+<div class="pay-overlay pay-scope" id="sg-overlay">
+  <div class="pay-card" role="dialog" aria-modal="true" aria-labelledby="sg-title">
+    <div class="pay-card-head">
+      <h2 class="pay-card-title" id="sg-title">Create an account to continue</h2>
+    </div>
+
+    <div class="pay-body">
+      <div class="pay-lead">
+        <div class="pay-lead-count">{{ total_count }} Course{{ total_count|pluralize }} found</div>
+        <div class="pay-lead-sub">
+          {% if gate_subtext %}{{ gate_subtext }}{% else %}We've checked every university, KMTC, TVET &amp; TTC in Kenya against your grades. Your results are ready.{% endif %}
+        </div>
+      </div>
+
+      <p class="pay-section">Create an account to unlock</p>
+      <ul class="pay-list">
+        {% for item in gate_items %}<li><i class="fas fa-check"></i><span>{{ item }}</span></li>{% endfor %}
+      </ul>
+
+      <a href="{% url 'accounts:register' %}?next=/career/results/" class="pay-btn"><i class="fas fa-user-plus"></i> Create account</a>
+      <div class="pay-btn-row">
+        <a href="{% url 'accounts:login' %}?next=/career/results/" class="pay-btn pay-btn--secondary">Already have an account? Sign in</a>
+      </div>
+      <div class="pay-assure">
+        <span><i class="fas fa-shield-alt"></i>No card needed</span>
+        <span><i class="fas fa-ban"></i>No subscription</span>
+      </div>
+
+      <button type="button" class="pay-later" onclick="document.getElementById('sg-overlay').style.display='none';var m=document.getElementById('pw-main-content');if(m)m.style.filter='blur(3px) brightness(0.7)';">
+        Maybe later (results will be blurred)
+      </button>
+    </div>
+  </div>
+</div>

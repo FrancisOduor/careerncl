@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Book a Session with {{ mentor.display_name }} | CareerNext{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+
+      <!-- Breadcrumb -->
+      <nav class="mb-4" aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="{% url 'mentorship:directory' %}">Mentors</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'mentorship:mentor_profile' mentor.pk %}">{{ mentor.display_name }}</a></li>
+          <li class="breadcrumb-item active">Book Session</li>
+        </ol>
+      </nav>
+
+      <!-- Mentor mini-card -->
+      <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light rounded-4">
+          <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+               style="width:56px;height:56px;">
+            <span class="fw-bold text-primary fs-5">{{ mentor.display_name|first|upper }}</span>
+          </div>
+        <div>
+          <div class="fw-bold">{{ mentor.display_name }}</div>
+          {% if mentor.is_expert %}
+            <div class="text-muted small"><i class="bi bi-patch-check-fill text-warning me-1"></i>Expert Mentor{% if mentor.headline %} · {{ mentor.headline }}{% endif %}</div>
+            <div class="text-muted small">Any course · general guidance</div>
+          {% else %}
+            <div class="text-muted small">{{ mentor.course }} · {{ mentor.institution }}</div>
+            <div class="text-muted small">{{ mentor.get_year_of_study_display }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4 p-md-5">
+          <h4 class="fw-bold mb-1">Book a {{ session_minutes }}-Minute Session</h4>
+          <p class="text-muted mb-4">KES {{ session_price }} · Paid via M-Pesa · WhatsApp Call</p>
+
+          {% if messages %}
+            {% for msg in messages %}
+              <div class="alert alert-{{ msg.tags }} rounded-3">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+
+          <form method="post">
+            {% csrf_token %}
+
+            <!-- Time slot -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold">Choose a Time Slot <span class="text-danger">*</span></label>
+              <div class="border rounded-3 p-2 bg-light">
+                {% for choice in form.slot %}
+                  <div class="form-check py-2 px-3 rounded-3 mb-1
+                               {% if choice.data.selected %}bg-primary bg-opacity-10 border border-primary border-opacity-50{% endif %}">
+                    {{ choice.tag }}
+                    <label class="form-check-label ms-1 {% if choice.data.selected %}fw-semibold text-primary{% endif %}"
+                           for="{{ choice.id_for_label }}">
+                      {{ choice.choice_label }}
+                      {% if choice.data.selected %}
+                        <span class="badge bg-primary ms-2" style="font-size:.7rem;">Your selection</span>
+                      {% endif %}
+                    </label>
+                  </div>
+                {% empty %}
+                  <div class="alert alert-warning small mb-0 m-2">No slots available. Check back soon.</div>
+                {% endfor %}
+              </div>
+              {% if form.slot.errors %}
+                <div class="text-danger small mt-1">{{ form.slot.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Question -->
+            {% if form.course_topic %}
+            <div class="mb-4">
+              <label class="form-label fw-semibold" for="{{ form.course_topic.id_for_label }}">{{ form.course_topic.label }}</label>
+              {{ form.course_topic }}
+              <datalist id="course-options">
+                {% for name in course_names %}<option value="{{ name }}">{% endfor %}
+              </datalist>
+              <div class="form-text">{{ form.course_topic.help_text }}</div>
+              {% if form.course_topic.errors %}
+                <div class="text-danger small mt-1">{{ form.course_topic.errors }}</div>
+              {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold">{{ form.mentee_question.label }} <span class="text-danger">*</span></label>
+              {{ form.mentee_question }}
+              {% if form.mentee_question.help_text %}
+                <div class="form-text">{{ form.mentee_question.help_text }}</div>
+              {% endif %}
+              {% if form.mentee_question.errors %}
+                <div class="text-danger small mt-1">{{ form.mentee_question.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Phone number -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold">{{ form.mentee_phone.label }} <span class="text-danger">*</span></label>
+              {{ form.mentee_phone }}
+              {% if form.mentee_phone.help_text %}
+                <div class="form-text">{{ form.mentee_phone.help_text }}</div>
+              {% endif %}
+              {% if form.mentee_phone.errors %}
+                <div class="text-danger small mt-1">{{ form.mentee_phone.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Pricing note -->
+            <div class="alert alert-light border rounded-3 small mb-4">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-credit-card text-primary fs-5"></i>
+                <div>
+                  <strong>Payment on the next step:</strong> KES {{ session_price }} via M-Pesa.
+                  You'll receive the mentor's WhatsApp number by email immediately after payment.
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 rounded-pill fw-semibold py-3">
+              Continue to Payment <i class="bi bi-arrow-right ms-2"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

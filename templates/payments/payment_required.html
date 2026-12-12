@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Checkout | CareerNext{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/payments.css' %}">
+
+<div class="pay-page pay-page--split pay-scope">
+  <nav class="pay-crumb" aria-label="Breadcrumb">
+    <a href="{{ next_url }}">Back</a> &rsaquo; Checkout
+  </nav>
+
+  <div class="pay-card">
+    <div class="pay-card-head">
+      <h1 class="pay-card-title">Make a payment</h1>
+      <span class="pay-card-secure"><i class="fas fa-lock"></i> Secure checkout</span>
+    </div>
+
+    <div class="pay-body">
+      <div class="pay-alert pay-alert--warn" id="pr-resume" role="status" hidden>
+        <div id="pr-resume-text">You started a payment earlier that we haven't confirmed yet.</div>
+        <button type="button" class="pay-btn pay-btn--secondary pay-btn--sm" id="pr-resume-btn"><i class="fas fa-search"></i> Already paid? Check it now</button>
+      </div>
+
+      <!-- Phone step -->
+      <div class="pay-state pay-active" id="pr-step-phone">
+       <div class="pay-split">
+        <div class="pay-col pay-col--order">
+        <p class="pay-section">Payment summary</p>
+        <dl class="pay-summary">
+          <div class="pay-summary-row"><dt>Service</dt><dd>
+            {% if feature == 'view_cluster_points' %}KUCCPS Cluster Points Results
+            {% elif feature == 'ai_chat_access' %}AI Career Guidance Chat
+            {% elif feature == 'view_eligible_courses' %}Full Eligible Courses List
+            {% elif feature == 'premium_career_report' %}Premium Career Report
+            {% else %}Premium Feature{% endif %}</dd></div>
+          <div class="pay-summary-row"><dt>Type</dt><dd>{% if feature == 'ai_chat_access' %}Top-up{% else %}One-time payment{% endif %}</dd></div>
+          <div class="pay-summary-row"><dt>Payment method</dt><dd>M-Pesa</dd></div>
+          <div class="pay-summary-row pay-summary-total"><dt>Total payable</dt><dd>KES {{ price }}</dd></div>
+        </dl>
+
+        <details class="pay-more" id="pr-more" open>
+        <summary class="pay-section">What you get</summary>
+        <ul class="pay-list">
+          {% if feature == 'view_cluster_points' %}
+          <li><i class="fas fa-check"></i><span>All 18 KUCCPS cluster points calculated from your grades</span></li>
+          <li><i class="fas fa-check"></i><span>Your eligibility for each cluster at a glance</span></li>
+          <li><i class="fas fa-check"></i><span>Top courses per cluster you can apply for</span></li>
+          <li><i class="fas fa-check"></i><span>Downloadable PDF cluster report</span></li>
+          <li><i class="fas fa-check"></i><span>Come back and view your results any time</span></li>
+          {% elif feature == 'ai_chat_access' %}
+          <li><i class="fas fa-check"></i><span>More AI career guidance messages</span></li>
+          <li><i class="fas fa-check"></i><span>Course &amp; cutoff comparisons from the AI</span></li>
+          <li><i class="fas fa-check"></i><span>HELB &amp; HEF funding guidance</span></li>
+          <li><i class="fas fa-check"></i><span>Career path and upgrade route advice</span></li>
+          {% else %}
+          <li><i class="fas fa-check"></i><span>Full premium access to this feature</span></li>
+          <li><i class="fas fa-check"></i><span>AI-powered recommendations based on your grades</span></li>
+          <li><i class="fas fa-check"></i><span>Receipt emailed to you</span></li>
+          {% endif %}
+        </ul>
+        </details>
+        </div>
+
+        <div class="pay-col pay-col--pay">
+        <p class="pay-section">How to pay</p>
+        <ol class="pay-steps" aria-label="How payment works">
+          <li>Enter your M-Pesa number</li>
+          <li>Enter your PIN on the phone prompt</li>
+          <li>Access unlocks automatically</li>
+        </ol>
+
+        <div class="pay-alert pay-alert--err" id="pr-err" role="alert"></div>
+        <label for="pr-phone" class="pay-label">M-Pesa phone number</label>
+        <div class="pay-field">
+          <span class="pay-prefix">+254</span>
+          <input type="tel" id="pr-phone" class="pay-input"
+                 placeholder="712 345 678" maxlength="16" inputmode="tel" autocomplete="tel-national"
+                 value="{{ request.user.phone_number|default:'' }}">
+        </div>
+        <div class="pay-hint">The Safaricom number that will pay. Typing 0712&hellip; or 0112&hellip; works too.</div>
+        <button class="pay-btn" id="pr-pay-btn"><i class="fas fa-lock"></i> Pay KES {{ price }}</button>
+
+        <div class="pay-assure">
+          <span><i class="fas fa-shield-alt"></i>Secure M-Pesa payment</span>
+          <span><i class="fas fa-bolt"></i>Instant unlock</span>
+          <span><i class="fas fa-receipt"></i>Receipt by email</span>
+        </div>
+        {% include "payments/_payment_help.html" with feature=feature success_url=next_url %}
+        </div>
+       </div>
+      </div>
+
+      <!-- Waiting for M-Pesa -->
+      <div class="pay-state" id="pr-step-waiting">
+        <div class="pay-status">
+          <div class="pay-status-icon"><i class="fas fa-mobile-alt"></i></div>
+          <div class="pay-status-title">Check your phone</div>
+          <div class="pay-status-sub">
+            An M-Pesa prompt has been sent to your phone. Enter your PIN to complete the payment.<br>
+            Waiting for confirmation<span id="pr-dots">.</span>
+          </div>
+        </div>
+        <div class="pay-tips">
+          <div class="pay-tips-title">No prompt on your phone?</div>
+          <ul>
+            <li>Make sure your phone is on, unlocked and has network.</li>
+            <li>Check the number: <strong id="pr-sent-to">&mdash;</strong></li>
+            <li>The prompt expires after about a minute. If it disappeared, <a href="#" id="pr-resend">send a new one</a>.</li>
+          </ul>
+          <div class="pay-tips-note">Already entered your PIN? Just wait &mdash; this page updates by itself. Don't pay twice.</div>
+        </div>
+      </div>
+
+      <!-- Payment successful -->
+      <div class="pay-state" id="pr-step-success">
+        <div class="pay-status">
+          <div class="pay-status-icon pay-status-icon--ok"><i class="fas fa-check"></i></div>
+          <div class="pay-status-title">Payment successful</div>
+          <div class="pay-status-sub">Your payment has been received and your access is now unlocked.</div>
+        </div>
+        <dl class="pay-summary pay-receipt" id="pr-receipt">
+          <div class="pay-summary-row"><dt>Service</dt><dd id="pr-r-service">{% if feature == 'view_cluster_points' %}KUCCPS Cluster Points Results{% elif feature == 'ai_chat_access' %}AI Career Guidance Chat{% elif feature == 'view_eligible_courses' %}Full Eligible Courses List{% elif feature == 'premium_career_report' %}Premium Career Report{% else %}Premium Feature{% endif %}</dd></div>
+          <div class="pay-summary-row"><dt>Status</dt><dd><span class="pay-badge pay-badge--ok">Completed</span></dd></div>
+          <div class="pay-summary-row" id="pr-r-ref-row" hidden><dt>M-Pesa reference</dt><dd id="pr-r-ref"></dd></div>
+          <div class="pay-summary-row" id="pr-r-phone-row" hidden><dt>Paid from</dt><dd id="pr-r-phone"></dd></div>
+          <div class="pay-summary-row" id="pr-r-date-row" hidden><dt>Date</dt><dd id="pr-r-date"></dd></div>
+          <div class="pay-summary-row pay-summary-total"><dt>Amount paid</dt><dd>KES <span id="pr-r-amount">{{ price }}</span></dd></div>
+        </dl>
+        <a class="pay-btn" id="pr-continue" href="{{ next_url }}"><i class="fas fa-arrow-right"></i> Continue</a>
+        <div class="pay-btn-row">
+          <a class="pay-btn pay-btn--secondary pay-btn--sm" id="pr-r-download" href="{% url 'payments:payment_history' %}" hidden><i class="fas fa-file-download"></i> Download receipt (PDF)</a>
+          <a class="pay-btn pay-btn--secondary pay-btn--sm" href="{% url 'payments:payment_history' %}"><i class="fas fa-receipt"></i> Payment history</a>
+        </div>
+      </div>
+
+      <!-- Failed -->
+      <div class="pay-state" id="pr-step-failed">
+        <div class="pay-status">
+          <div class="pay-status-icon pay-status-icon--err"><i class="fas fa-times"></i></div>
+          <div class="pay-status-title">Payment not completed</div>
+          <div class="pay-status-sub" id="pr-failed-msg">The M-Pesa prompt was cancelled, timed out, or the PIN wasn't entered. No money was taken.</div>
+          <div class="pay-btn-row"><button class="pay-btn pay-btn--sm" onclick="prReset()"><i class="fas fa-redo"></i> Try again</button></div>
+        </div>
+        {% include "payments/_payment_help.html" with feature=feature success_url=next_url %}
+      </div>
+
+      <!-- Timeout -->
+      <div class="pay-state" id="pr-step-timeout">
+        <div class="pay-status">
+          <div class="pay-status-icon pay-status-icon--warn"><i class="fas fa-hourglass-half"></i></div>
+          <div class="pay-status-title">Still processing</div>
+          <div class="pay-status-sub" id="pr-timeout-msg">If you entered your M-Pesa PIN, your payment may have gone through but confirmation is delayed.</div>
+          <div class="pay-btn-row">
+            <button class="pay-btn pay-btn--sm" onclick="prVerify()"><i class="fas fa-search"></i> Verify payment</button>
+            <button class="pay-btn pay-btn--secondary pay-btn--sm" onclick="prReset()"><i class="fas fa-redo"></i> Pay again</button>
+          </div>
+        </div>
+        {% include "payments/_payment_help.html" with feature=feature success_url=next_url open=True %}
+      </div>
+
+      <!-- Already unlocked -->
+      <div class="pay-state" id="pr-step-unlocked">
+        <div class="pay-status">
+          <div class="pay-status-icon pay-status-icon--ok"><i class="fas fa-check"></i></div>
+          <div class="pay-status-title">You already have access</div>
+          <div class="pay-status-sub">There's nothing to pay &mdash; this is already unlocked on your account.</div>
+          <div class="pay-btn-row"><a class="pay-btn pay-btn--sm" href="{{ next_url }}"><i class="fas fa-arrow-right"></i> Continue</a></div>
+        </div>
+      </div>
+
+      <!-- Checking -->
+      <div class="pay-state" id="pr-step-checking">
+        <div class="pay-status">
+          <div class="pay-status-icon"><i class="fas fa-search"></i></div>
+          <div class="pay-status-title">Checking&hellip;</div>
+          <div class="pay-status-sub">Verifying your payment with M-Pesa.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pay-foot">
+      <a href="{{ next_url }}"><i class="fas fa-arrow-left"></i> Go back</a>
+      <a href="{% url 'payments:payment_history' %}"><i class="fas fa-receipt"></i> Payment history</a>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/payment_polling.js' %}"></script>
+<script>
+(function(){
+var FEATURE  = "{{ feature }}";
+var NEXT_URL = "{{ next_url|escapejs }}";
+
+// Default redirect after payment based on feature
+function defaultNext(){
+    if(FEATURE === 'ai_chat_access') return '/career/chat/';
+    if(FEATURE === 'view_cluster_points') return '/clusterpoints/calculator/';
+    return '/accounts/dashboard/';
+}
+
+var poller = createPaymentPoller({
+    feature: FEATURE,
+    initiateUrl: "{% url 'payments:initiate_payment' %}",
+    csrfToken: "{{ csrf_token }}",
+    state: prState,
+    onDots: function(){
+        var dotsEl = document.getElementById('pr-dots');
+        if(dotsEl) dotsEl.textContent = dotsEl.textContent.length >= 3 ? '.' : dotsEl.textContent+'.';
+    },
+    onSuccess: prShowSuccess,
+    onFailed: function(){},
+    onTimeout: function(){}
+});
+
+document.getElementById('pr-pay-btn').addEventListener('click', prPay);
+
+// "What you get" starts collapsed on phones to keep the pay form near the top
+if(window.matchMedia('(max-width: 839px)').matches){
+    document.getElementById('pr-more').removeAttribute('open');
+}
+
+// Pre-fill from saved profile number, cleaned to the 9-digit local form
+(function(){
+    var phoneEl = document.getElementById('pr-phone');
+    var clean = poller.normalizePhone(phoneEl.value);
+    phoneEl.value = clean || '';
+})();
+
+{% if already_unlocked %}prState('unlocked');{% endif %}
+
+// Resume banner: an earlier payment we never confirmed (e.g. tab closed mid-payment)
+(async function(){
+    {% if already_unlocked %}return;{% endif %}
+    try{
+        var r = await fetch('/payments/pending/?feature='+encodeURIComponent(FEATURE), {credentials:'same-origin'});
+        var d = await r.json();
+        if(!d.found) return;
+        poller.setCurrentPaymentId(d.payment_id);
+        var box = document.getElementById('pr-resume');
+        var txt = document.getElementById('pr-resume-text');
+        var btn = document.getElementById('pr-resume-btn');
+        if(d.under_review){
+            txt.textContent = 'We received your M-Pesa code ' + (d.mpesa_code || '') + ' and our team is confirming it. You will get an email once it is unlocked, usually within a few hours. No need to pay again.';
+            btn.hidden = true;
+        }
+        box.hidden = false;
+        btn.addEventListener('click', function(){
+            box.hidden = true;
+            poller.verifyById(d.payment_id, {
+                onStillPending: function(message){
+                    document.getElementById('pr-timeout-msg').textContent = message || 'We could not confirm that payment yet. If money left your M-Pesa, enter the code from your SMS below.';
+                },
+                onFailedMessage: function(message){
+                    if(message) document.getElementById('pr-failed-msg').textContent = message;
+                }
+            });
+        });
+    }catch(e){}
+})();
+
+document.getElementById('pr-resend').addEventListener('click', function(e){
+    e.preventDefault();
+    prReset();
+    prPay();
+});
+
+// "Paid but still locked?" panel succeeded — play the normal unlock animation
+document.addEventListener('payment:unlocked', function(e){
+    e.preventDefault();
+    poller.clear();
+    prShowSuccess();
+});
+
+async function prPay(){
+    var err = document.getElementById('pr-err');
+    var btn = document.getElementById('pr-pay-btn');
+    var phoneVal = document.getElementById('pr-phone').value;
+    var nine = poller.normalizePhone(phoneVal);
+    if(nine) document.getElementById('pr-sent-to').textContent = '0' + nine.slice(0,3) + ' ' + nine.slice(3,6) + ' ' + nine.slice(6);
+    await poller.pay(phoneVal, {
+        onAlreadyUnlocked: function(){ prState('unlocked'); },
+        onResumePending: function(){ /* poller resumes the in-flight payment */ },
+        onInvalidPhone: function(){
+            err.textContent = 'That number doesn\'t look right. Enter a Safaricom number like 0712 345 678 or 0112 345 678.';
+            err.style.display = 'block';
+        },
+        onSending: function(){
+            err.style.display = 'none';
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>&nbsp;Sending M-Pesa prompt&hellip;';
+        },
+        onError: function(message){
+            err.textContent = message;
+            err.style.display = 'block';
+            prState('phone');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-lock"></i> Pay KES {{ price }}';
+        }
+    });
+}
+
+// ── Payment successful: show the full confirmation (no auto-redirect) ──
+var successShown = false;
+function prShowSuccess(){
+    if(successShown) return;
+    successShown = true;
+    document.getElementById('pr-continue').href = NEXT_URL || defaultNext();
+    prState('success');
+    fetch('/payments/receipt-summary/?feature='+encodeURIComponent(FEATURE), {credentials:'same-origin'})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if(!d.found) return;
+            function put(id, val, rowId){
+                if(!val) return;
+                document.getElementById(id).textContent = val;
+                if(rowId) document.getElementById(rowId).hidden = false;
+            }
+            put('pr-r-service', d.service);
+            put('pr-r-amount', d.amount);
+            put('pr-r-ref', d.mpesa_ref, 'pr-r-ref-row');
+            put('pr-r-phone', d.phone, 'pr-r-phone-row');
+            put('pr-r-date', d.paid_at, 'pr-r-date-row');
+            var dl = document.getElementById('pr-r-download');
+            dl.href = d.receipt_url; dl.hidden = false;
+        })
+        .catch(function(){});
+}
+
+window.prVerify = async function(){
+    var paymentId = poller.getCurrentPaymentId();
+    if(!paymentId){ document.getElementById('pr-timeout-msg').textContent = 'No payment found on this page. If money left your M-Pesa, enter the code from your SMS below.'; prState('timeout'); return; }
+    await poller.verifyById(paymentId, {
+        onStillPending: function(message){
+            document.getElementById('pr-timeout-msg').textContent = message || 'Payment still processing. Please wait a few minutes and try again.';
+        },
+        onFailedMessage: function(message){
+            if(message) document.getElementById('pr-failed-msg').textContent = message;
+        },
+        onNetworkError: function(){
+            document.getElementById('pr-timeout-msg').textContent = 'Could not reach the server. Check your internet and try again.';
+        }
+    });
+};
+
+function prState(s){
+    ['phone','waiting','success','failed','timeout','checking','unlocked'].forEach(function(x){
+        var el = document.getElementById('pr-step-'+x);
+        if(el){ el.classList.remove('pay-active'); }
+    });
+    var t = document.getElementById('pr-step-'+s);
+    if(t) t.classList.add('pay-active');
+    if(s !== 'phone' && s !== 'waiting'){ var rb = document.getElementById('pr-resume'); if(rb) rb.hidden = true; }
+}
+window.prReset = function(){
+    poller.clear();
+    var btn = document.getElementById('pr-pay-btn');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-lock"></i> Pay KES {{ price }}';
+    prState('phone');
+};
+})();
+</script>
+{% endblock %}

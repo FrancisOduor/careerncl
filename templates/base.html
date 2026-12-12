@@ -1,0 +1,1409 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CareerNext: KUCCPS Course Matching & Career Guidance{% endblock %}</title>
+
+    <!-- SEO -->
+    {% block meta %}
+    <meta name="description" content="CareerNext answers 'what course can I do with my KCSE grades?': enter your results once and see every university, KMTC, TVET and TTC course you qualify for via KUCCPS.">
+    {% endblock %}
+    {% block keywords %}{% endblock %}
+    <meta name="robots" content="{% block robots %}{% if request.GET.q or request.GET.next or request.GET.category %}noindex, follow{% else %}index, follow{% endif %}{% endblock %}">
+    <meta name="author" content="CareerNext">
+    {% block canonical %}<link rel="canonical" href="https://www.careernext.co.ke{{ request.path }}">{% endblock %}
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:site_name" content="CareerNext">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% block og_meta %}
+    <meta property="og:title" content="CareerNext: Your next step after KCSE starts here">
+    <meta property="og:description" content="Enter your KCSE grades once and see every university, KMTC, TVET and TTC course you qualify for via KUCCPS.">
+    {% endblock %}
+    <meta property="og:image" content="{% static 'images/logo-og.png' %}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@meshacklimok">
+    {% block twitter_meta %}
+    <meta name="twitter:title" content="CareerNext: Your next step after KCSE starts here">
+    <meta name="twitter:description" content="Enter your KCSE grades once and see every KUCCPS course you qualify for.">
+    {% endblock %}
+    <meta name="twitter:image" content="{% static 'images/logo-og.png' %}">
+
+    <link rel="icon" href="{% static 'img/logo-mark.svg' %}" type="image/svg+xml">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/icon-192.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/icon-180.png' %}">
+    <link rel="shortcut icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <meta name="theme-color" content="#1e3a8a" id="theme-color-meta">
+    <!-- Theme before first paint: saved choice wins, otherwise light -->
+    <script>
+    (function () {
+        var dark = false;
+        try {
+            dark = localStorage.getItem('kuccpss-dark') === '1';
+        } catch (e) {}
+        if (dark) {
+            document.documentElement.classList.add('dark-pref');
+            document.getElementById('theme-color-meta').setAttribute('content', '#000000');
+        }
+    }());
+    </script>
+    <style>html.dark-pref, html.dark-pref body { background: #000; color-scheme: dark; }</style>
+    <meta name="vapid-public-key" content="{{ VAPID_PUBLIC_KEY }}"
+          id="vapid-public-key">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <!-- Resource hints: tell the browser to open TCP connections early -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="dns-prefetch" href="https://unpkg.com">
+
+    <!-- Critical CSS: self-hosted (no third-party round trips before first paint) -->
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}">
+    <link rel="preload" href="{% static 'vendor/inter/inter-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'vendor/inter/inter.css' %}">
+    <link rel="preload" href="{% static 'vendor/jakarta/jakarta-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'vendor/jakarta/jakarta.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="{% static 'js/ui.js' %}"></script>
+
+    <!-- JSON-LD Structured Data -->
+    {% block schema_org %}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "CareerNext",
+      "url": "https://www.careernext.co.ke",
+      "description": "KUCCPS course matching and career guidance for Kenyan KCSE students: enter your results once and see every university, KMTC, TVET and TTC course you qualify for.",
+      "publisher": {
+        "@type": "Organization",
+        "name": "CareerNext",
+        "url": "https://www.careernext.co.ke",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://www.careernext.co.ke{% static 'img/logo-mark.svg' %}"
+        },
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "support@careernext.co.ke",
+          "areaServed": "KE",
+          "availableLanguage": ["English", "Swahili"]
+        },
+        "areaServed": {
+          "@type": "Country",
+          "name": "Kenya"
+        },
+        "sameAs": [
+          "https://x.com/meshacklimok"
+        ]
+      }
+    }
+    </script>
+    {% endblock %}
+    {% block extra_schema %}{% endblock %}
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<script>if (document.documentElement.classList.contains('dark-pref')) document.body.classList.add('dark');</script>
+
+<!-- Skip to main content (keyboard accessibility) -->
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<!-- Page transition loader -->
+<div id="page-loader" aria-hidden="true"></div>
+
+<!-- ── PWA SPLASH SCREEN (standalone / first open only) ── -->
+<div id="pwa-splash" aria-hidden="true" style="display:none;">
+  <div class="splash-stars" id="splashStars"></div>
+  <div class="splash-content">
+
+    <!-- Summit mark drops from above -->
+    <div class="splash-cap-wrap" id="splashCap">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="84" height="84" style="position:relative;z-index:1;border-radius:20px;">
+        <defs>
+
+          <clipPath id="splashTile"><rect width="64" height="64" rx="15"/></clipPath>
+        </defs>
+        <g clip-path="url(#splashTile)">
+          <rect width="64" height="64" fill="#2A5BD7"/>
+          <path d="M-4 66 L17 34 L23 40 L31 23 L34.5 28 L39 17 L68 66 Z" fill="#fff"/>
+          <path d="M39 17 L68 66 L45 66 L41.5 38 Z" fill="#b9ccf4"/>
+          <path d="M31 23 L34.5 28 L31.5 36 Z" fill="#b9ccf4"/>
+          <path d="M17 34 L23 40 L20.5 44 Z" fill="#b9ccf4"/>
+          <path d="M24 67 L38.5 56.5 L29.5 49 L38.5 41.5 L37 32" fill="none" stroke="#16a34a" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <path d="M39 18 V6.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M39.7 6 L50 9.4 L39.7 12.8 Z" fill="#4ade80"/>
+      </svg>
+      <div class="cap-halo"></div>
+    </div>
+
+    <!-- Logo -->
+    <div class="splash-logo-wrap">
+      <span class="splash-logo" id="splashLogo">CareerNext</span>
+    </div>
+
+    <!-- Typewriter tagline -->
+    <div class="splash-tagline" id="splashTagline"></div>
+
+    <!-- Progress bar -->
+    <div class="splash-bar-wrap">
+      <div class="splash-bar"></div>
+    </div>
+
+  </div>
+</div>
+
+<style>
+/* ── Splash overlay ── */
+#pwa-splash {
+  position: fixed; inset: 0; z-index: 99999; overflow: hidden;
+  background: #0a1628;
+}
+.splash-content {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; height: 100%; gap: 1rem; padding: 2rem;
+}
+
+/* ── Stars ── */
+.splash-stars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.splash-star {
+  position: absolute; border-radius: 50%;
+  background: #fff;
+  animation: twinkle var(--dur,1.8s) var(--delay,0s) ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  0%   { opacity: 0.08; transform: scale(0.7); }
+  50%  { opacity: 0.95; transform: scale(1.3); box-shadow: 0 0 4px #fff; }
+  100% { opacity: 0.15; transform: scale(0.8); }
+}
+
+/* ── Graduation cap drop ── */
+.splash-cap-wrap {
+  position: relative;
+  transform: translateY(-120px); opacity: 0;
+  animation: capDrop 0.5s 0s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  filter: drop-shadow(0 0 18px rgba(147,197,253,0.7));
+}
+@keyframes capDrop {
+  to { transform: translateY(0); opacity: 1; }
+}
+.cap-halo {
+  position: absolute; inset: -12px; border-radius: 28px; z-index: 0;
+  background: rgba(147,197,253,0.28);
+  animation: haloPulse 1.2s 0.5s ease-in-out infinite alternate;
+}
+@keyframes haloPulse {
+  from { transform: scale(0.85); opacity: 0.4; }
+  to   { transform: scale(1.15); opacity: 1; }
+}
+
+/* ── Logo with shimmer ── */
+.splash-logo-wrap {
+  position: relative; display: inline-block;
+  opacity: 0; animation: fadeUp 0.4s 0.25s ease forwards;
+}
+.splash-logo {
+  font-size: clamp(2.2rem, 9vw, 3.6rem);
+  font-weight: 900; letter-spacing: -1.5px;
+  color: #ffffff; display: block;
+}
+
+/* ── Tagline ── */
+.splash-tagline {
+  font-size: clamp(0.82rem, 3.5vw, 1rem);
+  color: rgba(147,197,253,0.92); font-weight: 500; letter-spacing: 0.03em;
+  min-height: 1.5em; text-align: center;
+  opacity: 0; animation: fadeUp 0.3s 0.4s ease forwards;
+}
+
+/* ── Progress bar ── */
+.splash-bar-wrap {
+  width: min(200px, 65vw); height: 3px;
+  background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden;
+  opacity: 0; animation: fadeUp 0.3s 0.3s ease forwards;
+}
+.splash-bar {
+  height: 100%; width: 0; border-radius: 99px;
+  background: #3b82f6;
+  animation: barFill 0.95s 0.3s cubic-bezier(0.4,0,0.2,1) forwards;
+}
+@keyframes barFill { to { width: 100%; } }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Exit ── */
+#pwa-splash.splash-exit { animation: splashOut 0.45s ease forwards; }
+@keyframes splashOut { to { opacity: 0; transform: scale(1.03); } }
+</style>
+
+<script>
+(function () {
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+  if (!isStandalone) return;
+
+  /* Only show once per session — not on every page navigation */
+  if (sessionStorage.getItem('splashShown')) return;
+  sessionStorage.setItem('splashShown', '1');
+
+  var isAuth = {{ user.is_authenticated|yesno:"true,false" }};
+  var splash = document.getElementById('pwa-splash');
+  splash.style.display = 'block';
+
+  /* Seed stars with stronger twinkle */
+  var starsEl = document.getElementById('splashStars');
+  var sizes = [1, 1, 1.5, 1.5, 2, 2, 2.5, 3];
+  for (var i = 0; i < 60; i++) {
+    var s = document.createElement('div');
+    s.className = 'splash-star';
+    var sz = sizes[Math.floor(Math.random() * sizes.length)];
+    var dur  = (0.8 + Math.random() * 1.8).toFixed(2);
+    var dly  = (Math.random() * 2.5).toFixed(2);
+    s.style.cssText =
+      'width:' + sz + 'px;height:' + sz + 'px;' +
+      'top:'  + (Math.random() * 98) + '%;' +
+      'left:' + (Math.random() * 98) + '%;' +
+      '--dur:' + dur + 's;--delay:' + dly + 's;';
+    starsEl.appendChild(s);
+  }
+
+  /* Typewriter — only these two phrases */
+  var phrases = ['Your journey begins here.', 'Finding your perfect course.'];
+  var phrase  = phrases[Math.floor(Math.random() * phrases.length)];
+  var tagEl   = document.getElementById('splashTagline');
+  var idx     = 0;
+  setTimeout(function tick() {
+    tagEl.textContent = phrase.slice(0, ++idx);
+    if (idx < phrase.length) setTimeout(tick, 26);
+  }, 400);
+
+  /* Dismiss after 1.3s — app is already on /dashboard/ via start_url */
+  setTimeout(function () {
+    splash.classList.add('splash-exit');
+    setTimeout(function () { splash.style.display = 'none'; }, 450);
+  }, 1300);
+}());
+</script>
+
+    <!-- ── FLASH MESSAGES ── -->
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+        <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag|default:'info' }}{% endif %} {{ message.extra_tags }} alert-dismissible fade show shadow-sm rounded-3 mb-2" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss message"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ── NAVBAR ── -->
+    <nav class="navbar navbar-expand-lg site-navbar sticky-top">
+        <div class="container">
+
+            <a class="navbar-brand d-flex align-items-center" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'home' %}{% endif %}">
+                <img src="{% static 'img/cn.jpeg' %}" alt="CareerNext" height="38" style="height:38px;width:38px;border-radius:50%;object-fit:cover;padding:2px;background:#fff;">
+                <span class="ms-2 fw-bold text-white">Career<span style="color:#16a34a;font-weight:900;">Next</span></span>
+            </a>
+
+            <!-- Dark mode toggle: kept outside the collapse so it is always visible on mobile -->
+            <button id="dark-toggle" class="ms-auto me-2 ms-lg-2 me-lg-0 order-lg-last" title="Toggle dark mode" aria-label="Toggle dark mode" aria-pressed="false">
+                <i class="fas fa-moon" id="dark-icon"></i>
+            </button>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#mainNav" aria-controls="mainNav"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto gap-0" style="font-size:0.88rem;">
+                    <li class="nav-item">
+                        <a class="nav-link px-2" href="{% url 'clusterpoints:calculator' %}">Calculator</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle px-2" href="#" data-bs-toggle="dropdown">Courses</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'courses:course_types_list' %}">
+                                <i class="fas fa-list me-2 text-primary"></i>Browse Courses
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'clusterpoints:eligible_courses' %}">
+                                <i class="fas fa-check-circle me-2 text-success"></i>My Eligible Courses
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'clusters:cluster_list' %}">
+                                <i class="fas fa-layer-group me-2 text-info"></i>Clusters
+                            </a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle px-2" href="#" data-bs-toggle="dropdown">Careers</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item fw-semibold" href="{% url 'career:home' %}">
+                                <i class="fas fa-compass me-2 text-success"></i>Career Engine
+                                <span class="badge rounded-pill ms-1" style="font-size:0.7rem;background:#dcfce7;color:#15803d;padding:2px 6px;">New</span>
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'career:career_profiles' %}">
+                                <i class="fas fa-user-tie me-2 text-primary"></i>Career Profiles
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'career:quiz' %}">
+                                <i class="fas fa-clipboard-question me-2 text-warning"></i>Career Quiz
+                            </a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-2" href="{% url 'institutions:institution_types_list' %}">Institutions</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle px-2" href="#" data-bs-toggle="dropdown">More</a>
+                        <ul class="dropdown-menu">
+                            {% if user.is_authenticated %}
+                            {% if '/accounts/dashboard' not in request.path %}
+                            <li><a class="dropdown-item" href="{% url 'accounts:dashboard' %}">
+                                <i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard
+                            </a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+                            <li><a class="dropdown-item" href="{% url 'mentorship:directory' %}">
+                                <i class="bi bi-people-fill me-2 text-success"></i>Mentorship
+                            </a></li>
+                            {% if user.is_authenticated %}
+                            <li><a class="dropdown-item" href="{% url 'mentorship:my_sessions' %}">
+                                <i class="bi bi-calendar2-check me-2 text-primary"></i>My Sessions
+                            </a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'resources:resource_list' %}">
+                                <i class="fas fa-file-pdf me-2 text-danger"></i>Guides &amp; PDFs
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'resources:article_list' %}">
+                                <i class="fas fa-newspaper me-2 text-info"></i>Articles &amp; Tips
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'resources:kuccps_calendar' %}">
+                                <i class="fas fa-calendar-alt me-2 text-success"></i>KUCCPS Calendar
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'resources:how_to_guides' %}">
+                                <i class="fas fa-book-open me-2" style="color:#7e22ce;"></i>How-To Guides
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item fw-semibold" href="https://students.kuccps.net/login/" target="_blank" rel="noopener noreferrer">
+                                <i class="fas fa-external-link-alt me-2 text-primary"></i>Apply on KUCCPS Portal
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:about' %}">
+                                <i class="fas fa-info-circle me-2 text-secondary"></i>About Us
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:faq' %}">
+                                <i class="fas fa-question-circle me-2 text-warning"></i>FAQ
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:how_it_works' %}">
+                                <i class="fas fa-circle-play me-2 text-success"></i>How It Works
+                            </a></li>
+                            <li><a class="dropdown-item" href="#feedback" data-open-feedback>
+                                <i class="fas fa-comment-dots me-2 text-primary"></i>Send Feedback
+                            </a></li>
+                            <li class="pwa-install-menu-item"><hr class="dropdown-divider"></li>
+                            <li class="pwa-install-menu-item"><a class="dropdown-item fw-semibold" href="#" id="pwa-menu-install">
+                                <i class="fas fa-mobile-screen-button me-2 text-primary"></i>Install App
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <!-- ── Global search ── -->
+                <div class="nav-search-wrap mx-lg-2 my-2 my-lg-0">
+                    <div class="nav-search-inner">
+                        <i class="fas fa-search nav-search-icon"></i>
+                        <input type="text" id="navSearchInput"
+                               class="nav-search-input"
+                               placeholder="Search…"
+                               autocomplete="off" spellcheck="false" aria-label="Search">
+                        <button class="nav-search-clear" id="navSearchClear" aria-label="Clear search" tabindex="-1">&times;</button>
+                    </div>
+                    <div class="nav-search-dropdown" id="navSearchDropdown" role="listbox"></div>
+                </div>
+
+                <ul class="navbar-nav align-items-center">
+                    {% if user.is_authenticated %}
+                    <li class="nav-item me-1">
+                        <a class="nav-link position-relative" href="{% url 'accounts:notifications' %}"
+                           aria-label="Notifications{% if unread_notification_count %} ({{ unread_notification_count }} unread){% endif %}">
+                            <i class="fas fa-bell" aria-hidden="true"></i>
+                            {% if unread_notification_count %}
+                            <span class="notif-badge" aria-hidden="true">{{ unread_notification_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown" aria-label="Account menu">
+                            <div class="rounded-circle bg-white d-flex align-items-center justify-content-center"
+                                 style="width:30px;height:30px;font-size:0.8rem;color:var(--primary);font-weight:700;">
+                                {{ user.full_name|first|upper|default:user.email|first|upper }}
+                            </div>
+                            </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li class="px-3 py-2 border-bottom mb-1">
+                                <div class="fw-semibold text-dark small">{{ user.full_name|default:"User" }}</div>
+                                <div class="text-muted" style="font-size:0.78rem;">{{ user.email }}</div>
+                            </li>
+                            <li><a class="dropdown-item" href="{% url 'home' %}?view=home">
+                                <i class="fas fa-house me-2 text-primary"></i>Home Page
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                                <i class="fas fa-user me-2 text-muted"></i>Profile
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:saved_courses' %}">
+                                <i class="fas fa-bookmark me-2 text-warning"></i>Saved Courses
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:shortlist' %}">
+                                <i class="fas fa-list-check me-2 text-info"></i>My Shortlist
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% if user.affiliate_profile.is_active %}
+                            <li><a class="dropdown-item" href="{% url 'accounts:affiliate_dashboard' %}">
+                                <i class="bi bi-graph-up-arrow me-2 text-success"></i>Affiliate Dashboard
+                            </a></li>
+                            {% endif %}
+                            {% if user.is_staff %}
+                            <li><a class="dropdown-item" href="/cn-staff/">
+                                <i class="fas fa-cog me-2 text-secondary"></i>Admin Panel
+                            </a></li>
+                            {% endif %}
+                            <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+                                <button type="submit" class="dropdown-item text-danger"><i class="fas fa-sign-out-alt me-2"></i>Logout</button>
+                            </form></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:login' %}"
+                       data-ph-event="nav_login_clicked">Login</a>
+                    </li>
+                    <li class="nav-item ms-2">
+                        <a class="btn btn-gradient-success px-4 py-2 fw-semibold"
+                           href="{% url 'accounts:register' %}"
+                           data-ph-event="nav_register_clicked">
+                            Get Started
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ── KUCCPS DEADLINE COUNTDOWN ── -->
+    {% if deadline_banner %}
+    <div id="deadlineBar" style="display:none;background:#dc2626;color:white;font-size:0.8rem;padding:7px 0;position:relative;z-index:999;">
+        <div class="container d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span style="font-weight:800;letter-spacing:0.04em;">{{ deadline_banner.heading_text }}</span>
+                <span id="deadlineMsg" style="font-weight:600;"></span>
+                <span id="deadlineCounter" style="background:rgba(255,255,255,0.2);border-radius:6px;padding:2px 10px;font-weight:800;font-size:0.85rem;letter-spacing:0.03em;"></span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                {% if user.is_authenticated %}
+                <a href="{{ deadline_banner.auth_link1_url }}" style="color:white;font-weight:700;font-size:0.78rem;white-space:nowrap;text-decoration:underline;">{{ deadline_banner.auth_link1_label }}</a>
+                {% if deadline_banner.auth_link2_label %}<a href="{{ deadline_banner.auth_link2_url }}" target="_blank" rel="noopener noreferrer" style="color:#fde68a;font-weight:700;font-size:0.78rem;white-space:nowrap;text-decoration:underline;">{{ deadline_banner.auth_link2_label }}</a>{% endif %}
+                {% else %}
+                <a href="{{ deadline_banner.guest_link1_url }}" style="color:white;font-weight:700;font-size:0.78rem;white-space:nowrap;text-decoration:underline;">{{ deadline_banner.guest_link1_label }}</a>
+                {% if deadline_banner.guest_link2_label %}<a href="{{ deadline_banner.guest_link2_url }}" target="_blank" rel="noopener noreferrer" style="color:#fde68a;font-weight:700;font-size:0.78rem;white-space:nowrap;text-decoration:underline;">{{ deadline_banner.guest_link2_label }}</a>{% endif %}
+                {% endif %}
+                <button onclick="dismissDeadlineBar()" style="background:none;border:none;color:rgba(255,255,255,0.7);font-size:1.1rem;padding:0;cursor:pointer;line-height:1;" aria-label="Dismiss">×</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── MAIN CONTENT ── -->
+    <main id="main-content" tabindex="-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ── FOOTER: empty by default; only the dashboard opts in (partials/site_footer.html) ── -->
+    {% block footer %}{% endblock %}
+
+    <!-- ── GLOBAL ERROR TOAST (shown by JS on HTMX/network failures) ── -->
+    <div id="global-error-toast" role="alert" aria-live="assertive"
+         style="display:none;position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+                z-index:99999;min-width:300px;max-width:90vw;">
+      <div class="d-flex align-items-start gap-3 p-3 rounded-3 shadow-lg"
+           style="background:#1e293b;border:1.5px solid #ef4444;color:#fff;">
+        <i class="fas fa-exclamation-triangle mt-1" style="color:#f87171;flex-shrink:0;"></i>
+        <div class="flex-grow-1">
+          <div id="global-error-msg" class="fw-semibold" style="font-size:0.88rem;">
+            We couldn't load results. Please try again.
+          </div>
+          <div class="d-flex gap-2 mt-2 flex-wrap" style="font-size:0.8rem;">
+            <button onclick="retryLastHtmx()" class="btn btn-sm"
+                    style="background:#ef4444;color:#fff;padding:3px 12px;">
+              <i class="fas fa-redo me-1"></i>Retry
+            </button>
+            <button onclick="document.getElementById('global-error-toast').style.display='none'"
+                    class="btn btn-sm btn-outline-secondary" style="padding:3px 10px;color:#cbd5e1;border-color:#475569;">
+              Dismiss
+            </button>
+            <a href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="btn btn-sm btn-outline-secondary"
+               style="padding:3px 10px;color:#cbd5e1;border-color:#475569;">Home</a>
+          </div>
+        </div>
+        <button onclick="document.getElementById('global-error-toast').style.display='none'" aria-label="Close"
+                style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;
+                       flex-shrink:0;line-height:1;padding:0 2px;">&times;</button>
+      </div>
+    </div>
+
+    <!-- ── MOBILE BOTTOM NAV ── -->
+    {% with p=request.path %}
+    <nav class="mobile-bottom-nav d-lg-none" role="navigation" aria-label="Mobile navigation">
+        <a href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="{% if p == '/' or '/accounts/dashboard' in p %}active{% endif %}"
+           aria-label="Home" {% if p == '/' or '/accounts/dashboard' in p %}aria-current="page"{% endif %}>
+            <i class="fas fa-home" aria-hidden="true"></i>Home
+        </a>
+        <a href="{% url 'clusterpoints:calculator' %}" class="{% if '/clusterpoints/' in p %}active{% endif %}"
+           aria-label="Calculator" {% if '/clusterpoints/' in p %}aria-current="page"{% endif %}>
+            <i class="fas fa-calculator" aria-hidden="true"></i>Calculator
+        </a>
+        <a href="{% url 'career:home' %}" class="{% if '/career/' in p %}active{% endif %}"
+           aria-label="Career Engine" {% if '/career/' in p %}aria-current="page"{% endif %}>
+            <i class="fas fa-compass" aria-hidden="true"></i>Careers
+        </a>
+        <a href="{% url 'courses:course_types_list' %}" class="{% if '/courses/' in p %}active{% endif %}"
+           aria-label="Courses" {% if '/courses/' in p %}aria-current="page"{% endif %}>
+            <i class="fas fa-graduation-cap" aria-hidden="true"></i>Courses
+        </a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'accounts:dashboard' %}" class="{% if '/accounts/dashboard' in p %}active{% endif %}"
+           aria-label="My Dashboard" {% if '/accounts/dashboard' in p %}aria-current="page"{% endif %}>
+            <i class="fas fa-tachometer-alt" aria-hidden="true"></i>Dashboard
+        </a>
+        {% else %}
+        <a href="{% url 'accounts:login' %}" class="{% if '/accounts/login' in p or '/accounts/register' in p %}active{% endif %}"
+           aria-label="Log in" {% if '/accounts/login' in p %}aria-current="page"{% endif %}>
+            <i class="fas fa-user-circle" aria-hidden="true"></i>Login
+        </a>
+        {% endif %}
+    </nav>
+    {% endwith %}
+
+    <!-- ── PWA INSTALL BANNER (Android / Desktop) ── -->
+    <div id="pwa-install-banner" class="pwa-banner" hidden aria-live="polite" role="dialog" aria-label="Install CareerNext app">
+        <div class="pwa-banner-inner">
+            <img src="{% static 'images/icon-192.png' %}" alt="" width="48" height="48" class="pwa-banner-icon">
+            <div class="pwa-banner-text">
+                <strong>Install CareerNext App</strong>
+                <span>Quick access from your home screen</span>
+            </div>
+            <div class="pwa-banner-actions">
+                <button id="pwa-install-btn" class="pwa-btn-install">Install</button>
+                <button id="pwa-dismiss-btn" class="pwa-btn-dismiss">Later</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── PWA INSTALL MODAL (iOS Safari) ── -->
+    <div id="pwa-ios-modal" class="pwa-ios-overlay" hidden>
+        <div class="pwa-ios-sheet">
+            <button id="pwa-ios-close" class="pwa-ios-close" aria-label="Close">&times;</button>
+            <img src="{% static 'images/icon-192.png' %}" alt="CareerNext" width="64" height="64" class="pwa-ios-icon">
+            <h5 class="pwa-ios-title">Install CareerNext App</h5>
+            <p class="pwa-ios-body">Add to your home screen for quick access.</p>
+            <div class="pwa-ios-steps">
+                <div class="pwa-ios-step">
+                    <span class="pwa-ios-num">1</span>
+                    Tap the <strong>Share</strong> button
+                    <i class="fas fa-arrow-up-from-bracket pwa-ios-share-icon"></i>
+                    at the bottom of Safari
+                </div>
+                <div class="pwa-ios-step">
+                    <span class="pwa-ios-num">2</span>
+                    Scroll down and tap <strong>"Add to Home Screen"</strong>
+                </div>
+                <div class="pwa-ios-step">
+                    <span class="pwa-ios-num">3</span>
+                    Tap <strong>"Add"</strong> and you're done.
+                </div>
+            </div>
+            <div class="pwa-ios-arrow-down">↓ tap Share below</div>
+        </div>
+    </div>
+
+    <!-- Back button (large screens only; shown when the visitor arrived from another page of this site) -->
+    <button id="page-back" type="button" aria-label="Go back" hidden>
+        <i class="fas fa-arrow-left" aria-hidden="true"></i><span>Back</span>
+    </button>
+
+    <!-- Back to top button -->
+    <button id="back-to-top" title="Back to top" aria-label="Back to top"
+            style="display:none;position:fixed;bottom:80px;right:20px;z-index:999;
+                   width:42px;height:42px;border-radius:50%;border:none;
+                   background:var(--primary,#2563eb);color:#fff;font-size:1.1rem;
+                   cursor:pointer;">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous" defer></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.slim.min.js" integrity="sha384-5AkRS45j4ukf+JbWAfHL8P4onPA9p0KwwP7pUdjSQA3ss9edbJUJc/XcYAiheSSz" crossorigin="anonymous" defer></script>
+    <!-- HTMX: replaces content without full page reload (search, filters, save buttons) -->
+    <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous" defer></script>
+    <script src="{% static 'js/main.js' %}" defer></script>
+    <script src="{% static 'js/search_suggest.js' %}" defer></script>
+    <script>
+    /* Auto-dismiss success/info flash messages after 5s; errors & warnings stay until closed */
+    (function(){
+        setTimeout(function(){
+            if (typeof bootstrap === 'undefined') return;
+            document.querySelectorAll('.messages-container .alert:not(.alert-error):not(.alert-danger):not(.alert-warning)').forEach(function(el){
+                var bsAlert = bootstrap.Alert.getOrCreateInstance(el);
+                bsAlert.close();
+            });
+        }, 5000);
+    })();
+
+    /* Page transition loader */
+    (function(){
+        var loader = document.getElementById('page-loader');
+        if (!loader) return;
+        document.addEventListener('click', function(e){
+            var a = e.target.closest('a[href]');
+            if (!a) return;
+            var href = a.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript') || a.target === '_blank') return;
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+            loader.classList.add('active');
+        });
+        window.addEventListener('pageshow', function(){ loader.classList.remove('active'); });
+    })();
+
+    /* Instant navigation: start fetching a page when the pointer hovers a link
+       (or the finger touches it), so the click lands on an already-loaded page. */
+    (function(){
+        var probe = document.createElement('link');
+        if (!probe.relList || !probe.relList.supports || !probe.relList.supports('prefetch')) return;
+        var conn = navigator.connection || {};
+        if (conn.saveData || /2g/.test(conn.effectiveType || '')) return;
+
+        var SKIP = /\/(logout|login|register|admin|cn-staff|payments?|download|export|pdf|api|analytics|sw\.js|offline)(\/|$)/;
+        var done = {}, timer = null;
+
+        function prefetch(a){
+            if (!a || a.target === '_blank' || a.hasAttribute('download') || a.hasAttribute('data-no-prefetch')) return;
+            if (a.origin !== location.origin || a.protocol.indexOf('http') !== 0) return;
+            if (a.pathname === location.pathname && a.search === location.search) return;
+            if (SKIP.test(a.pathname) || a.pathname.indexOf('/static/') === 0 || a.pathname.indexOf('/media/') === 0) return;
+            if (done[a.href]) return;
+            done[a.href] = 1;
+            var l = document.createElement('link');
+            l.rel = 'prefetch';
+            l.href = a.href;
+            document.head.appendChild(l);
+        }
+        function linkOf(e){ return e.target.closest ? e.target.closest('a[href]') : null; }
+
+        document.addEventListener('mouseover', function(e){
+            var a = linkOf(e);
+            if (!a) return;
+            clearTimeout(timer);
+            timer = setTimeout(function(){ prefetch(a); }, 65);
+        }, { passive: true });
+        document.addEventListener('mouseout', function(){ clearTimeout(timer); }, { passive: true });
+        document.addEventListener('touchstart', function(e){ prefetch(linkOf(e)); }, { passive: true });
+    })();
+
+    /* Form submit loading state: delegated so forms added later (HTMX) are covered,
+       and cleared when the page is restored via the Back button. */
+    (function(){
+        document.addEventListener('submit', function(e){
+            // HTMX / fetch-driven forms cancel the native submit and never navigate away
+            if (e.defaultPrevented) return;
+            var form = e.target;
+            var btn = (e.submitter && e.submitter.matches('[type="submit"]:not([data-no-loading])'))
+                ? e.submitter : form.querySelector('[type="submit"]:not([data-no-loading])');
+            if (btn && !btn.disabled) {
+                btn.classList.add('btn-loading');
+                btn.setAttribute('aria-busy', 'true');
+            }
+        });
+        window.addEventListener('pageshow', function(){
+            document.querySelectorAll('.btn-loading').forEach(function(b){
+                b.classList.remove('btn-loading');
+                b.removeAttribute('aria-busy');
+            });
+        });
+    })();
+
+    (function(){
+        var btn = document.getElementById('page-back');
+        if (!btn) return;
+        var p = location.pathname;
+        if (p === '/' || p === '/accounts/dashboard/') return;
+        var sameSite = false;
+        try { sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+        if (!sameSite || history.length < 2) return;
+        btn.hidden = false;
+        btn.addEventListener('click', function(){ history.back(); });
+    })();
+
+    (function(){
+        var navbar    = document.querySelector('.site-navbar');
+        var mobileNav = document.querySelector('.mobile-bottom-nav');
+        var topBtn    = document.getElementById('back-to-top');
+        var lastY     = 0;
+        var ticking   = false;
+
+        window.addEventListener('scroll', function(){
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(function(){
+                var y = window.scrollY;
+                var scrollingDown = y > lastY && y > 60;
+
+                // Don't hide navbar while its dropdown or collapse is open
+                var navOpen = document.querySelector('#mainNav.show') ||
+                              document.querySelector('.site-navbar .dropdown-menu.show');
+
+                if (!navOpen) {
+                    if (navbar)    navbar.classList.toggle('nav-hidden', scrollingDown);
+                    if (mobileNav) mobileNav.classList.toggle('nav-hidden', scrollingDown);
+                    // Any sticky filter/sort bars with class scroll-hide-bar
+                    document.querySelectorAll('.scroll-hide-bar').forEach(function(b){
+                        b.classList.toggle('nav-hidden', scrollingDown);
+                    });
+                }
+
+                // Back to top button
+                // Only while scrolling up past 400px; hidden while reading (down) and after 2s idle
+                if (topBtn) {
+                    var scrollingUp = y < lastY - 4;
+                    if (y <= 400 || (y > lastY + 4)) topBtn.style.display = 'none';
+                    else if (scrollingUp) topBtn.style.display = 'block';
+                    clearTimeout(topBtn._t);
+                    topBtn._t = setTimeout(function(){ topBtn.style.display = 'none'; }, 2000);
+                }
+
+                lastY   = y;
+                ticking = false;
+            });
+        }, { passive: true });
+
+        if (topBtn) {
+            topBtn.addEventListener('click', function(){
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+
+        // Dark mode (initial class is set before first paint in <head>/<body>)
+        var icon = document.getElementById('dark-icon');
+        var darkBtn = document.getElementById('dark-toggle');
+        var themeMeta = document.getElementById('theme-color-meta');
+        function applyDark(on){
+            document.body.classList.toggle('dark', on);
+            document.documentElement.classList.toggle('dark-pref', on);
+            if (themeMeta) themeMeta.setAttribute('content', on ? '#000000' : '#1e3a8a');
+            if (icon) icon.className = on ? 'fas fa-sun' : 'fas fa-moon';
+            if (darkBtn) {
+                darkBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                darkBtn.setAttribute('title', on ? 'Switch to light mode' : 'Switch to dark mode');
+            }
+            document.dispatchEvent(new CustomEvent('cn:themechange', { detail: { dark: on } }));
+        }
+        function savedPref(){
+            try { return localStorage.getItem('kuccpss-dark'); } catch (e) { return null; }
+        }
+        applyDark(document.body.classList.contains('dark'));
+        if (darkBtn) darkBtn.addEventListener('click', function(){
+            var on = !document.body.classList.contains('dark');
+            try { localStorage.setItem('kuccpss-dark', on ? '1' : '0'); } catch (e) {}
+            applyDark(on);
+        });
+    })();
+    </script>
+    <script>
+/* ── Global scroll-reveal ─────────────────────────────────────────── */
+(function () {
+  function activateAll() {
+    document.querySelectorAll('.reveal:not(.visible)').forEach(function (el) {
+      el.classList.add('visible');
+    });
+  }
+  if (!('IntersectionObserver' in window)) { activateAll(); return; }
+  var revealIO = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('visible'); revealIO.unobserve(e.target); }
+    });
+  }, { threshold: 0.07, rootMargin: '0px 0px -30px 0px' });
+  function observeAll() {
+    document.querySelectorAll('.reveal:not(.visible)').forEach(function (el) {
+      revealIO.observe(el);
+    });
+  }
+  observeAll();
+  /* pick up elements added by HTMX or JS after page load */
+  document.body.addEventListener('htmx:afterSwap', observeAll);
+}());
+</script>
+    {% block extra_js %}{% endblock %}
+
+<script>
+/* ── HTMX global error handling ── */
+(function () {
+    var _lastReq = null, _hideTimer = null;
+    var toast = document.getElementById('global-error-toast');
+    var msgEl  = document.getElementById('global-error-msg');
+
+    function showToast(msg) {
+        if (msgEl) msgEl.textContent = msg || 'We couldn\'t load results. Please try again.';
+        if (toast) { toast.style.display = 'block'; }
+        // Auto-hide after 8 seconds (restart the timer if another error arrives)
+        clearTimeout(_hideTimer);
+        _hideTimer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 8000);
+    }
+
+    // Re-issue the exact request that failed (same element, verb and URL),
+    // whatever triggered it: click, change, submit, load or polling.
+    window.retryLastHtmx = function () {
+        if (toast) toast.style.display = 'none';
+        if (_lastReq && window.htmx && document.body.contains(_lastReq.elt)) {
+            htmx.ajax(_lastReq.verb, _lastReq.path, { source: _lastReq.elt });
+        } else {
+            window.location.reload();
+        }
+    };
+
+    document.body.addEventListener('htmx:beforeRequest', function (e) {
+        var cfg = e.detail && e.detail.requestConfig;
+        if (cfg) _lastReq = { elt: e.detail.elt, verb: cfg.verb.toUpperCase(), path: cfg.path };
+    });
+
+    // HTTP error responses (4xx/5xx)
+    document.body.addEventListener('htmx:responseError', function (e) {
+        var status = e.detail && e.detail.xhr && e.detail.xhr.status;
+        var msg = 'We couldn\'t load results. Please try again.';
+        if (status === 429) msg = 'Too many requests, please wait a moment, then try again.';
+        else if (status === 503 || status === 502) msg = 'Service is temporarily unavailable. Please try in a few seconds.';
+        else if (status >= 500) msg = 'A server error occurred. Our team has been notified. Please try again.';
+        showToast(msg);
+    });
+
+    // Network failures (no internet / timeout)
+    document.body.addEventListener('htmx:sendError', function () {
+        showToast('No internet connection. Please check your network and try again.');
+    });
+})();
+</script>
+
+<script>
+/* ── Lazy image blur-up reveal ── */
+(function () {
+    if (!('IntersectionObserver' in window)) return;
+    var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+            if (e.isIntersecting) {
+                e.target.classList.add('loaded');
+                obs.unobserve(e.target);
+            }
+        });
+    }, { rootMargin: '120px' });
+    document.querySelectorAll('img.lazy-img').forEach(function (img) { obs.observe(img); });
+    /* Re-run after HTMX swaps in new content */
+    document.body.addEventListener('htmx:afterSwap', function () {
+        document.querySelectorAll('img.lazy-img:not(.loaded)').forEach(function (img) { obs.observe(img); });
+    });
+})();
+</script>
+
+<script>
+/* ── Navbar search autocomplete ── */
+(function () {
+    var input    = document.getElementById('navSearchInput');
+    var dropdown = document.getElementById('navSearchDropdown');
+    var clearBtn = document.getElementById('navSearchClear');
+    if (!input || !dropdown || !clearBtn) return;
+
+    var timer       = null;
+    var activeIndex = -1;
+    var lastQuery   = '';
+
+    function debounce(fn, ms) {
+        return function () { clearTimeout(timer); timer = setTimeout(fn, ms); };
+    }
+
+    function esc(s) {
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function highlight(text, query) {
+        if (!query) return esc(text);
+        var re = new RegExp('(' + query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
+        return esc(text).replace(re, '<mark style="background:#dbeafe;color:#1d4ed8;border-radius:2px;padding:0 1px;">$1</mark>');
+    }
+
+    function render(data, query) {
+        var items = [];
+        var html  = '';
+
+        if (data.institutions && data.institutions.length) {
+            html += '<div class="nsd-section-label"><i class="fas fa-university me-1"></i>Institutions</div>';
+            data.institutions.forEach(function (i) {
+                var abbr = i.abbr ? '<span class="nsd-abbr">' + esc(i.abbr) + '</span>' : '';
+                var sub  = i.location ? '<div class="nsd-item-sub">' + esc(i.location) + '</div>' : '';
+                html += '<a href="' + esc(i.url) + '" class="nsd-item" role="option">' +
+                    '<div class="nsd-item-icon nsd-inst-icon"><i class="fas fa-university"></i></div>' +
+                    '<div class="nsd-item-body" style="min-width:0;">' +
+                        '<div class="nsd-item-name">' + highlight(i.name, query) + abbr + '</div>' + sub +
+                    '</div></a>';
+                items.push(i.url);
+            });
+        }
+
+        if (data.courses && data.courses.length) {
+            html += '<div class="nsd-section-label"><i class="fas fa-graduation-cap me-1"></i>Courses</div>';
+            data.courses.forEach(function (c) {
+                var sub = c.type ? '<div class="nsd-item-sub">' + esc(c.type) + '</div>' : '';
+                html += '<a href="' + esc(c.url) + '" class="nsd-item" role="option">' +
+                    '<div class="nsd-item-icon nsd-course-icon"><i class="fas fa-book-open"></i></div>' +
+                    '<div class="nsd-item-body" style="min-width:0;">' +
+                        '<div class="nsd-item-name">' + highlight(c.name, query) + '</div>' + sub +
+                    '</div></a>';
+                items.push(c.url);
+            });
+        }
+
+        if (!html) {
+            html = '<div class="nsd-empty"><i class="fas fa-search-minus me-1"></i>No results, try different spelling or an acronym (e.g. "UoN", "KMTC")</div>';
+        } else {
+            var more = (data.more_courses || 0);
+            var seeAll = data.search_url ? '<a href="' + esc(data.search_url) + '" class="nsd-see-all">See all results' + (more > 0 ? ' (+' + more + ' more)' : '') + ' <i class="fas fa-arrow-right ms-1"></i></a>' : '';
+            html += '<div class="nsd-footer">↑↓ navigate &nbsp;·&nbsp; Enter to open &nbsp;·&nbsp; Esc to close' + (seeAll ? '&nbsp;&nbsp;' + seeAll : '') + '</div>';
+        }
+
+        dropdown.innerHTML  = html;
+        dropdown.classList.add('open');
+        activeIndex = -1;
+        return items;
+    }
+
+    var currentItems = [];
+
+    var doFetch = debounce(function () {
+        var q = input.value.trim();
+        clearBtn.classList.toggle('visible', q.length > 0);
+
+        if (q.length < 2) { close(); return; }
+        if (q === lastQuery) return;
+        lastQuery = q;
+
+        fetch('/api/search/?q=' + encodeURIComponent(q), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+            .then(function (data) { currentItems = render(data, q); })
+            .catch(function () { close(); });
+    }, 220);
+
+    function close() {
+        dropdown.classList.remove('open');
+        activeIndex = -1;
+    }
+
+    function getItems() { return dropdown.querySelectorAll('.nsd-item'); }
+
+    input.addEventListener('input', doFetch);
+    input.addEventListener('focus', function () { if (input.value.trim().length >= 2) doFetch(); });
+
+    input.addEventListener('keydown', function (e) {
+        var items = getItems();
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIndex = Math.min(activeIndex + 1, items.length - 1);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIndex = Math.max(activeIndex - 1, -1);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (activeIndex >= 0 && items[activeIndex]) {
+                items[activeIndex].click();
+            } else if (input.value.trim()) {
+                window.location.href = '/courses/?q=' + encodeURIComponent(input.value.trim());
+            }
+            return;
+        } else if (e.key === 'Escape') {
+            close(); input.blur(); return;
+        } else { return; }
+
+        items.forEach(function (el, i) { el.classList.toggle('active', i === activeIndex); });
+        if (activeIndex >= 0 && items[activeIndex]) {
+            items[activeIndex].scrollIntoView({ block: 'nearest' });
+        }
+    });
+
+    clearBtn.addEventListener('click', function () {
+        input.value = ''; lastQuery = '';
+        clearBtn.classList.remove('visible');
+        close(); input.focus();
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!input.closest('.nav-search-wrap').contains(e.target)) close();
+    });
+}());
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+
+{% if GA_MEASUREMENT_ID %}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ GA_MEASUREMENT_ID }}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '{{ GA_MEASUREMENT_ID }}');
+</script>
+{% endif %}
+
+{% if SENTRY_DSN %}
+{# Sentry Browser SDK — tracing + session replay bundle #}
+<script
+  src="https://browser.sentry-cdn.com/8.45.1/bundle.tracing.replay.min.js"
+  crossorigin="anonymous"
+></script>
+<script>
+Sentry.init({
+  dsn: '{{ SENTRY_DSN }}',
+  release: '{{ SENTRY_RELEASE }}',
+  environment: '{{ SENTRY_ENVIRONMENT }}',
+
+  integrations: [
+    Sentry.browserTracingIntegration(),
+    Sentry.replayIntegration({
+      maskAllText: true,    // privacy: all text is masked in session replays
+      blockAllMedia: true,  // privacy: images/video blocked in replays
+    }),
+  ],
+
+  // Performance: trace 10 % of page loads — matches backend sample rate
+  tracesSampleRate: 0.1,
+  // Replay: record 5 % of all sessions; 100 % of sessions that hit an error
+  replaysSessionSampleRate: 0.05,
+  replaysOnErrorSampleRate: 1.0,
+});
+
+// Associate replays and errors with the logged-in user (ID only — no email)
+{% if user.is_authenticated %}
+Sentry.setUser({ id: '{{ user.pk }}' });
+{% endif %}
+</script>
+{% endif %}
+
+{% if POSTHOG_API_KEY %}
+<script>
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+posthog.init('{{ POSTHOG_API_KEY }}', {
+  api_host: '{{ POSTHOG_HOST }}',
+  capture_pageview: true,
+  capture_pageleave: true,
+  autocapture: true,
+  persistence: 'localStorage+cookie',
+});
+{% if user.is_authenticated %}
+posthog.identify('{{ user.pk }}', {
+  email: '{{ user.email }}',
+  name: '{{ user.full_name|default:"" }}',
+  is_google: {{ user.is_google_user|yesno:"true,false" }},
+  is_verified: {{ user.is_verified|yesno:"true,false" }},
+});
+{% endif %}
+
+// ── Named event system ────────────────────────────────────────────────────────
+// Any element with data-ph-event="event_name" fires a named PostHog event on click.
+// Optional data-ph-props='{"key":"value"}' adds extra properties.
+// Works for guests and logged-in users alike.
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-ph-event]');
+  if (!el) return;
+  var name  = el.getAttribute('data-ph-event');
+  var extra = {};
+  try { extra = JSON.parse(el.getAttribute('data-ph-props') || '{}'); } catch (_) {}
+  posthog.capture(name, Object.assign({
+    is_guest: {{ user.is_authenticated|yesno:"false,true" }},
+    url: window.location.pathname,
+  }, extra));
+}, { passive: true });
+
+// ── Core funnel events ────────────────────────────────────────────────────────
+// Fired from JS where a data attribute isn't practical (e.g. form submits).
+window._ph = function (name, props) {
+  if (typeof posthog !== 'undefined') posthog.capture(name, Object.assign({ is_guest: {{ user.is_authenticated|yesno:"false,true" }} }, props || {}));
+};
+</script>
+{% endif %}
+
+<script>
+/* Landscape layout tweaks (no orientation lock — users may rotate freely, WCAG 1.3.4). */
+(function () {
+    /* Only apply .layout-landscape once the device has actually
+       been turned a full quarter-turn (angle 90/270) — not merely tilted. */
+    function checkRatio() {
+        var angle = (screen.orientation && typeof screen.orientation.angle === 'number')
+            ? screen.orientation.angle
+            : (typeof window.orientation === 'number' ? Math.abs(window.orientation) : 0);
+        document.body.classList.toggle('layout-landscape', angle === 90 || angle === 270);
+    }
+    checkRatio();
+    var rafId;
+    window.addEventListener('resize', function () {
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(checkRatio);
+    });
+    window.addEventListener('orientationchange', checkRatio);
+    if (screen.orientation && screen.orientation.addEventListener) {
+        screen.orientation.addEventListener('change', checkRatio);
+    }
+}());
+</script>
+
+{% if deadline_banner %}
+<script>
+(function () {
+    // Key dates — configurable via Django admin (Resources → Deadline Banner)
+    const DEADLINES = [
+        { label: '{{ deadline_banner.deadline1_label|escapejs }}', date: new Date('{{ deadline_banner.deadline1_date|date:"c" }}') },
+        {% if deadline_banner.deadline2_date %}{ label: '{{ deadline_banner.deadline2_label|escapejs }}', date: new Date('{{ deadline_banner.deadline2_date|date:"c" }}') },{% endif %}
+    ];
+
+    const DISMISS_KEY = 'cn_deadline_dismissed_v3';
+    const DISMISS_MS = 48 * 60 * 60 * 1000;  // reappear 48h after dismissal
+    try {
+        const dismissedAt = parseInt(localStorage.getItem(DISMISS_KEY), 10);
+        if (dismissedAt && Date.now() - dismissedAt < DISMISS_MS) return;
+    } catch (e) {}
+
+    const now = new Date();
+    // Find the next upcoming deadline
+    const upcoming = DEADLINES
+        .filter(d => d.date > now)
+        .sort((a, b) => a.date - b.date)[0];
+
+    if (!upcoming) return;
+
+    const diffMs   = upcoming.date - now;
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+    // Show from 60 days out through the whole application window
+    if (diffDays > 60) return;
+
+    const bar     = document.getElementById('deadlineBar');
+    const msg     = document.getElementById('deadlineMsg');
+    const counter = document.getElementById('deadlineCounter');
+
+    if (!bar) return;
+
+    msg.textContent = upcoming.label + ':';
+
+    function tick() {
+        const ms   = upcoming.date - new Date();
+        if (ms <= 0) { counter.textContent = 'Today'; return; }
+        const days = Math.floor(ms / 86400000);
+        const hrs  = Math.floor((ms % 86400000) / 3600000);
+        const mins = Math.floor((ms % 3600000) / 60000);
+        counter.textContent = days > 1
+            ? days + ' days left'
+            : days === 1
+                ? '1 day ' + hrs + 'h left'
+                : hrs + 'h ' + mins + 'm left';
+    }
+
+    tick();
+    setInterval(tick, 60000);
+    bar.style.display = '';
+
+    // Make bar red/amber based on urgency + proximity
+    if (diffDays <= 7) {
+        bar.style.background = '#dc2626';
+    } else if (diffDays <= 21) {
+        bar.style.background = '#d97706';
+    } else {
+        bar.style.background = '#1e3a8a';
+    }
+
+    window.dismissDeadlineBar = function () {
+        bar.style.display = 'none';
+        try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
+    };
+}());
+</script>
+{% endif %}
+
+<!-- ── SITE ANNOUNCEMENTS ── -->
+{% if site_announcements %}
+{% for ann in site_announcements %}
+{% with colors="info:#1d4ed8,#eff6ff,#dbeafe success:#15803d,#f0fdf4,#dcfce7 warning:#92400e,#fffbeb,#fde68a danger:#991b1b,#fef2f2,#fecaca" %}
+<div id="ann-{{ ann.pk }}" style="
+  background:{% if ann.kind == 'info' %}#eff6ff{% elif ann.kind == 'success' %}#f0fdf4{% elif ann.kind == 'warning' %}#fffbeb{% else %}#fef2f2{% endif %};
+  border-bottom:1px solid {% if ann.kind == 'info' %}#bfdbfe{% elif ann.kind == 'success' %}#bbf7d0{% elif ann.kind == 'warning' %}#fde68a{% else %}#fecaca{% endif %};
+  color:{% if ann.kind == 'info' %}#1e40af{% elif ann.kind == 'success' %}#15803d{% elif ann.kind == 'warning' %}#92400e{% else %}#991b1b{% endif %};
+  padding:0.55rem 1rem;font-size:0.84rem;display:flex;align-items:center;gap:0.75rem;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <span style="font-weight:700;flex:1;">{{ ann.title }}{% if ann.body %}: {{ ann.body }}{% endif %}</span>
+  {% if ann.link_url %}<a href="{{ ann.link_url }}" style="text-decoration:underline;font-weight:700;white-space:nowrap;">{{ ann.link_label|default:"Learn more" }}</a>{% endif %}
+  <button onclick="document.getElementById('ann-{{ ann.pk }}').remove()" aria-label="Dismiss"
+    style="background:none;border:none;cursor:pointer;font-size:1rem;line-height:1;opacity:0.6;padding:0 4px;">&times;</button>
+</div>
+{% endwith %}
+{% endfor %}
+{% endif %}
+
+<!-- ── FEEDBACK BUTTON & MODAL ── -->
+
+<div id="fb-modal" role="dialog" aria-modal="true" aria-label="Send feedback" style="display:none;position:fixed;inset:0;z-index:10000;align-items:flex-end;justify-content:flex-start;padding:1.5rem;">
+  <div style="position:absolute;inset:0;" onclick="document.getElementById('fb-modal').style.display='none'"></div>
+  <div style="position:relative;z-index:1;width:min(380px,96vw);background:#fff;border-radius:20px;
+              box-shadow:0 24px 64px rgba(0,0,0,0.35);overflow:hidden;">
+    <div style="background:#1e3a8a;padding:1rem 1.25rem;
+                display:flex;align-items:center;justify-content:space-between;">
+      <span style="color:#fff;font-weight:800;font-size:0.95rem;">Send Feedback</span>
+      <button type="button" aria-label="Close feedback" onclick="document.getElementById('fb-modal').style.display='none'"
+        style="background:rgba(255,255,255,0.15);border:none;color:#fff;border-radius:50%;
+               width:28px;height:28px;cursor:pointer;font-size:1rem;line-height:1;">&times;</button>
+    </div>
+    <form id="fb-form" onsubmit="submitFeedback(event)" style="padding:1.25rem;display:flex;flex-direction:column;gap:0.85rem;">
+      {% csrf_token %}
+      <input type="hidden" name="page_url" id="fb-page-url">
+      <select name="feedback_type" aria-label="Feedback type" style="border:1.5px solid #e2e8f0;border-radius:10px;padding:0.55rem 0.75rem;font-size:0.85rem;color:#374151;outline:none;">
+        <option value="general">General Feedback</option>
+        <option value="bug">Bug Report</option>
+        <option value="suggestion">Feature Suggestion</option>
+        <option value="content">Content Error</option>
+      </select>
+      <textarea name="message" required maxlength="2000" rows="4" aria-label="Your feedback" placeholder="Tell us what you think..."
+        style="border:1.5px solid #e2e8f0;border-radius:10px;padding:0.65rem 0.75rem;
+               font-size:0.85rem;resize:vertical;outline:none;font-family:inherit;color:#374151;"></textarea>
+      <input type="email" name="email" aria-label="Your email (optional)" placeholder="Your email (optional, for follow-up)"
+        style="border:1.5px solid #e2e8f0;border-radius:10px;padding:0.55rem 0.75rem;font-size:0.85rem;outline:none;">
+      <div id="fb-status" style="display:none;font-size:0.82rem;font-weight:600;text-align:center;padding:0.4rem;border-radius:8px;"></div>
+      <button type="submit" style="background:#1e3a8a;color:#fff;border:none;
+                                    border-radius:12px;padding:0.7rem;font-weight:800;font-size:0.88rem;cursor:pointer;">
+        Submit Feedback
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById('fb-page-url').value = window.location.pathname;
+
+// Open/close feedback modal from any [data-open-feedback] link
+function openFeedback(e) {
+  if (e) e.preventDefault();
+  var m = document.getElementById('fb-modal');
+  m.style.display = 'flex';
+  var ta = m.querySelector('textarea'); if (ta) ta.focus();
+}
+document.addEventListener('click', function (e) {
+  if (e.target.closest('[data-open-feedback]')) openFeedback(e);
+});
+document.addEventListener('keydown', function (e) {
+  var m = document.getElementById('fb-modal');
+  if (e.key === 'Escape' && m && m.style.display === 'flex') m.style.display = 'none';
+});
+
+function submitFeedback(e) {
+  e.preventDefault();
+  var form = document.getElementById('fb-form');
+  var status = document.getElementById('fb-status');
+  var data = new FormData(form);
+  fetch('{% url "resources:submit_feedback" %}', {method:'POST',body:data})
+    .then(function(r){return r.json();})
+    .then(function(res){
+      if (res.ok) {
+        status.style.display = 'block';
+        status.className = 'fb-status fb-status--ok';
+        status.textContent = 'Thank you. Your feedback has been received.';
+        form.querySelector('textarea').value = '';
+        form.querySelector('input[type=email]').value = '';
+        setTimeout(function(){document.getElementById('fb-modal').style.display='none';status.style.display='none';},2500);
+      } else {
+        status.style.display = 'block';
+        status.className = 'fb-status fb-status--err';
+        status.textContent = res.error || 'Something went wrong. Please try again.';
+      }
+    })
+    .catch(function(){
+      status.style.display = 'block';
+      status.className = 'fb-status fb-status--err';
+      status.textContent = 'Network error. Please try again.';
+    });
+}
+</script>
+
+<!-- Offline connection banner -->
+<div id="offline-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:99999;background:#1e3a8a;color:#fff;text-align:center;padding:10px 16px;font-size:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  No internet connection &nbsp;·&nbsp;
+  <button onclick="window.location.reload()" style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:4px;padding:3px 12px;font-size:13px;cursor:pointer;">Retry</button>
+</div>
+<script>
+(function () {
+  var banner = document.getElementById('offline-banner');
+  function show() { banner.style.display = 'block'; }
+  function hide() { banner.style.display = 'none'; }
+  if (!navigator.onLine) show();
+  window.addEventListener('offline', show);
+  window.addEventListener('online', hide);
+}());
+</script>
+
+
+<script>
+/* Session heartbeat — keeps SessionLog.last_seen_at fresh for avg-time-on-site metric */
+(function () {
+  var URL = '/analytics/heartbeat/';
+  function getCsrf() {
+    var m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? m[1] : '';
+  }
+  function ping() {
+    var csrf = getCsrf();
+    if (!csrf) return;
+    if (navigator.sendBeacon) {
+      var fd = new FormData();
+      fd.append('csrfmiddlewaretoken', csrf);
+      navigator.sendBeacon(URL, fd);
+    } else {
+      fetch(URL, { method: 'POST', headers: { 'X-CSRFToken': csrf }, credentials: 'same-origin' })
+        .catch(function () {});
+    }
+  }
+  // Ping every 60 s while the tab is active
+  setInterval(function () {
+    if (document.visibilityState !== 'hidden') ping();
+  }, 60000);
+  // Ping when user hides tab or closes browser
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') ping();
+  });
+}());
+</script>
+
+</body>
+</html>

@@ -1,0 +1,202 @@
+{% extends "analytics/base_analytics.html" %}
+{% block analytics_title %}Affiliate Analytics{% endblock %}
+{% block page_title %}Affiliate Analytics{% endblock %}
+{% block page_subtitle %}All affiliate performance data · Staff only{% endblock %}
+
+{% block extra_css %}
+<style>
+.sort-pills { display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.25rem; }
+.sort-pill  { padding:.3rem .85rem;border-radius:20px;font-size:.78rem;font-weight:600;border:1.5px solid var(--border);background:var(--card);color:var(--muted);text-decoration:none;transition:all .15s; }
+.sort-pill:hover  { border-color:var(--teal);color:var(--teal); }
+.sort-pill.active { background:var(--teal);border-color:var(--teal);color:#fff; }
+</style>
+{% endblock %}
+
+{% block analytics_content %}
+
+<div class="sort-pills">
+  <span style="font-size:.78rem;font-weight:700;color:var(--muted);align-self:center;">Sort by:</span>
+  <a href="?sort=earnings"  class="sort-pill {% if sort == 'earnings' %}active{% endif %}">Earnings</a>
+  <a href="?sort=balance"   class="sort-pill {% if sort == 'balance' %}active{% endif %}">Balance</a>
+  <a href="?sort=referrals" class="sort-pill {% if sort == 'referrals' %}active{% endif %}">Referrals</a>
+  <a href="?sort=rate"      class="sort-pill {% if sort == 'rate' %}active{% endif %}">Rate</a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card c-blue">
+    <p class="kpi-label">Total Affiliates</p>
+    <p class="kpi-value">{{ total_affiliates }}</p>
+    <p class="kpi-sub">all time</p>
+  </div>
+  <div class="kpi-card c-green">
+    <p class="kpi-label">Active</p>
+    <p class="kpi-value">{{ active_affiliates }}</p>
+    <p class="kpi-sub">{{ inactive_affiliates }} inactive</p>
+  </div>
+  <div class="kpi-card c-purple">
+    <p class="kpi-label">Total Commissions</p>
+    <p class="kpi-value">{{ total_commissions }}</p>
+    <p class="kpi-sub">KES {{ total_commission_amount|floatformat:0 }} total</p>
+  </div>
+  <div class="kpi-card c-teal">
+    <p class="kpi-label">Paid Out</p>
+    <p class="kpi-value">{{ paid_commissions }}</p>
+    <p class="kpi-sub">KES {{ total_paid_out|floatformat:0 }}</p>
+  </div>
+  <div class="kpi-card c-amber">
+    <p class="kpi-label">Pending</p>
+    <p class="kpi-value">{{ pending_commissions }}</p>
+    <p class="kpi-sub">awaiting payout</p>
+  </div>
+  <div class="kpi-card c-green">
+    <p class="kpi-label">Total Wallet Balance</p>
+    <p class="kpi-value">{{ total_wallet_balance|floatformat:0 }}</p>
+    <p class="kpi-sub">KES pending across all</p>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <p class="card-title"><i class="fas fa-chart-bar me-1" style="color:var(--teal)"></i> Monthly Paid Commissions</p>
+    <div class="chart-box h260"><canvas id="monthlyChart"></canvas></div>
+  </div>
+  <div class="card">
+    <p class="card-title"><i class="fas fa-chart-pie me-1" style="color:var(--green)"></i> Active vs Inactive Affiliates</p>
+    <div class="chart-box donut" style="height:260px;max-width:300px;"><canvas id="statusChart"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  <p class="card-title"><i class="fas fa-table me-1" style="color:var(--navy)"></i> Affiliate Comparison Table</p>
+  {% if affiliates %}
+  <div style="overflow-x:auto;">
+  <table class="bi-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Affiliate</th>
+        <th><a href="?sort=rate" style="color:inherit;text-decoration:none;">Comm. Rate{% if sort == 'rate' %} ↓{% endif %}</a></th>
+        <th><a href="?sort=referrals" style="color:inherit;text-decoration:none;">Referrals{% if sort == 'referrals' %} ↓{% endif %}</a></th>
+        <th>Paid Comms</th>
+        <th><a href="?sort=earnings" style="color:inherit;text-decoration:none;">Total Earned{% if sort == 'earnings' %} ↓{% endif %}</a></th>
+        <th><a href="?sort=balance" style="color:inherit;text-decoration:none;">Wallet Balance{% if sort == 'balance' %} ↓{% endif %}</a></th>
+        <th>Status</th>
+        <th>Joined</th>
+        <th>Flag</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for item in affiliates %}
+    {% with a=item.profile %}
+    <tr>
+      <td><span class="rn">{{ forloop.counter }}</span></td>
+      <td>
+        <a href="/cn-staff/accounts/affiliateprofile/{{ a.id }}/change/" target="_blank"
+           style="font-weight:600;color:var(--navy);text-decoration:none;">
+          {{ a.user.email }}
+        </a>
+        {% if a.user.full_name %}
+        <div style="font-size:.72rem;color:var(--muted);">{{ a.user.full_name }}</div>
+        {% endif %}
+      </td>
+      <td><span class="badge b-teal">{{ a.commission_rate }}%</span></td>
+      <td><span class="badge b-purple">{{ a.referral_count }}</span></td>
+      <td><span class="badge b-green">{{ a.paid_count }}</span></td>
+      <td style="font-weight:700;color:var(--green);">KES {{ a.total_earned|floatformat:0 }}</td>
+      <td>KES {{ a.wallet_balance|floatformat:0 }}</td>
+      <td>
+        {% if a.is_active %}<span class="badge b-green">Active</span>
+        {% else %}<span class="badge b-gray">Inactive</span>{% endif %}
+      </td>
+      <td style="font-size:.73rem;color:var(--muted);white-space:nowrap;">{{ a.created_at|date:"d M Y" }}</td>
+      <td>{% if item.unserious %}<span class="badge b-amber">&#9888; No referrals</span>{% endif %}</td>
+    </tr>
+    {% endwith %}
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="no-data">No affiliates registered yet.</p>{% endif %}
+</div>
+
+<div class="card">
+  <p class="card-title"><i class="fas fa-receipt me-1" style="color:var(--teal)"></i> Recent Commissions (last 30)</p>
+  {% if recent_commissions %}
+  <div style="overflow-x:auto;">
+  <table class="bi-table">
+    <thead>
+      <tr>
+        <th>Date</th><th>Affiliate</th><th>Referred User</th>
+        <th>Amount (KES)</th><th>Rate</th><th>Status</th><th>Paid Out At</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in recent_commissions %}
+    <tr>
+      <td style="font-size:.73rem;color:var(--muted);white-space:nowrap;">{{ c.created_at|date:"d M Y H:i" }}</td>
+      <td style="font-weight:600;">{{ c.affiliate.user.email }}</td>
+      <td>{{ c.referred_user.email|default:"—" }}</td>
+      <td style="font-weight:700;color:var(--green);">{{ c.amount|floatformat:0 }}</td>
+      <td><span class="badge b-teal">{{ c.rate_snapshot }}%</span></td>
+      <td>
+        {% if c.status == 'paid_out' %}<span class="badge b-green">Paid Out</span>
+        {% else %}<span class="badge b-amber">Pending</span>{% endif %}
+      </td>
+      <td style="font-size:.73rem;color:var(--muted);">
+        {% if c.paid_out_at %}{{ c.paid_out_at|date:"d M Y" }}{% else %}—{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="no-data">No commissions recorded yet.</p>{% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const monthlyLabels = {{ chart_monthly_labels|js_json }};
+  const monthlyCounts = {{ chart_monthly_counts|js_json }};
+  const monthlyTotals = {{ chart_monthly_totals|js_json }};
+  const statusLabels  = {{ chart_status_labels|js_json }};
+  const statusData    = {{ chart_status_data|js_json }};
+
+  const monthlyCtx = document.getElementById('monthlyChart');
+  if (monthlyCtx) {
+    new Chart(monthlyCtx, {
+      type: 'bar',
+      data: {
+        labels: monthlyLabels,
+        datasets: [
+          { label:'Paid Commissions (count)', data:monthlyCounts, backgroundColor:'rgba(8,145,178,.75)', borderRadius:4, yAxisID:'y' },
+          { label:'Amount (KES)', data:monthlyTotals, backgroundColor:'rgba(22,163,74,.55)', borderRadius:4, yAxisID:'y1' },
+        ],
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins: { legend:{ position:'top', labels:{ boxWidth:10, padding:12 } }, tooltip:{ mode:'index', intersect:false } },
+        scales: {
+          x:  { grid:{ display:false } },
+          y:  { beginAtZero:true, position:'left',  grid:{ color:'#f1f5f9' }, ticks:{ precision:0 }, title:{ display:true, text:'Count' } },
+          y1: { beginAtZero:true, position:'right', grid:{ drawOnChartArea:false }, ticks:{ precision:0 }, title:{ display:true, text:'KES' } },
+        },
+      },
+    });
+  }
+
+  const statusCtx = document.getElementById('statusChart');
+  if (statusCtx) {
+    new Chart(statusCtx, {
+      type: 'pie',
+      data: {
+        labels: statusLabels,
+        datasets: [{ data:statusData, backgroundColor:['#16a34a', '#64748b'], borderWidth:2, borderColor:'#fff', hoverOffset:8 }],
+      },
+      options: { responsive:true, maintainAspectRatio:false,
+        plugins: { legend:{ position:'bottom', labels:{ boxWidth:10, padding:10 } } } },
+    });
+  }
+}());
+</script>
+{% endblock %}

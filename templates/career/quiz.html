@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Career Assessment Quiz: Find Best KUCCPS Courses for You in Kenya | CareerNext{% endblock %}
+
+{% block meta %}<meta name="description" content="Not sure what to study after KCSE? Answer a short quiz about what you enjoy and how you like to work, and get career and course suggestions matched to your interests and grades.">{% endblock %}
+
+{% block content %}
+<style>
+.quiz-hero {
+  background: #0f172a;
+  padding: 3rem 0 2.5rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.quiz-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(99,102,241,0.3);
+  pointer-events: none;
+}
+.quiz-card {
+  background: #fff;
+  border-radius: 16px;
+  border: 2px solid #f1f5f9;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  transition: border-color 0.2s;
+}
+.quiz-card:hover { border-color: #c7d2fe; }
+.category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 4px 12px;
+  border-radius: 50px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 1rem;
+}
+.cat-interest   { background: #eef2ff; color: #4338ca; }
+.cat-strength   { background: #f0fdf4; color: #166534; }
+.cat-personality { background: #fff7ed; color: #9a3412; }
+.cat-values     { background: #fdf4ff; color: #7e22ce; }
+.option-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 2px solid #e2e8f0;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: #fafafa;
+}
+.option-label:hover { border-color: #818cf8; background: #f0f4ff; }
+.option-label.selected { border-color: #4f46e5; background: #eef2ff; }
+.option-radio { display: none; }
+.option-dot {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.option-label.selected .option-dot {
+  border-color: #4f46e5;
+  background: #4f46e5;
+}
+.option-label.selected .option-dot::after {
+  content: '';
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+/* Progress bar — sticky so it stays visible while scrolling */
+.quiz-progress-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 1010;
+  background: #fff;
+  padding: 0.75rem 1rem;
+  margin: 0 -1rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  transition: top 0.3s cubic-bezier(0.4,0,0.2,1), box-shadow 0.2s;
+}
+@media (max-width: 576px) { .quiz-progress-sticky { margin-left: -0.85rem; margin-right: -0.85rem; } }
+.quiz-progress-sticky.is-stuck { box-shadow: 0 4px 12px rgba(15,23,42,0.08); }
+body.dark .quiz-progress-sticky { background: #000; border-bottom-color: #1b1c1e; }
+.quiz-progress-pct { font-weight: 800; color: #4f46e5; }
+.quiz-card.answered { border-color: #c7d2fe; }
+.quiz-card.answered .q-check { display: inline-block; }
+.q-check { display: none; color: #16a34a; margin-left: 0.4rem; }
+.quiz-card.missing { border-color: #f87171; }
+.quiz-progress-bar {
+  height: 8px;
+  border-radius: 50px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.quiz-progress-fill {
+  height: 100%;
+  border-radius: 50px;
+  background: #4f46e5;
+  transition: width 0.4s ease;
+}
+
+/* Dark mode: page-local light palette mapped to One UI tokens */
+body.dark .quiz-card { background: var(--surface); border-color: transparent; }
+body.dark .quiz-card:hover { border-color: rgba(92,157,255,0.45); }
+body.dark .cat-interest { background: rgba(92,157,255,0.14); color: #b39dff; }
+body.dark .cat-strength { background: rgba(52,199,89,0.14); color: #5fd88a; }
+body.dark .cat-personality { background: rgba(255,179,64,0.14); }
+body.dark .cat-values { background: rgba(179,157,255,0.15); color: #b39dff; }
+body.dark .option-label { border-color: transparent; background: var(--surface-2); }
+body.dark .option-label:hover { background: rgba(92,157,255,0.14); }
+body.dark .option-label.selected { background: rgba(92,157,255,0.14); }
+body.dark .option-dot { border-color: var(--border); }
+body.dark .option-label.selected .option-dot::after { background: var(--surface); }
+body.dark .quiz-progress-pct { color: #b39dff; }
+body.dark .quiz-card.answered { border-color: rgba(92,157,255,0.45); }
+body.dark .q-check { color: #5fd88a; }
+body.dark .quiz-progress-bar { background: var(--surface-2); }
+</style>
+
+<!-- Hero -->
+<div class="quiz-hero photo-hero" style="--photo:url('{% static 'images/photos/students-quiz.webp' %}');--photo-sm:url('{% static 'images/photos/students-quiz-800.webp' %}');">
+  <div class="container position-relative">
+    <div class="mb-3">
+      <span class="badge rounded-pill fw-700" style="background:rgba(129,140,248,0.2);color:#a5b4fc;font-size:0.8rem;padding:6px 16px;">
+        <i class="fas fa-clipboard-list me-1"></i>Career Assessment
+      </span>
+    </div>
+    <h1 class="text-white fw-900 mb-2" style="font-size:clamp(1.8rem,4vw,2.4rem);">
+      Discover Your Ideal Career
+    </h1>
+    <p class="mb-0" style="color:rgba(255,255,255,0.9);font-size:0.95rem;max-width:480px;margin:0 auto;">
+      Answer 10 quick questions and we'll match you to careers that fit your personality, strengths, and interests.
+    </p>
+    {% if questions %}
+    <div class="mt-3 d-flex align-items-center justify-content-center gap-3">
+      <span class="text-white-50 small"><i class="fas fa-clock me-1"></i>~2 minutes</span>
+      <span class="text-white-50 small"><i class="fas fa-list me-1"></i>{{ questions|length }} questions</span>
+      <span class="text-white-50 small"><i class="fas fa-shield-alt me-1"></i>No signup needed</span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="container py-4" style="max-width:720px;">
+
+  {% if questions %}
+
+  <!-- Progress -->
+  <div class="quiz-progress-sticky" id="quizProgress">
+    <div class="d-flex justify-content-between small text-muted mb-1">
+      <span id="progressLabel">Question 1 of {{ questions|length }}</span>
+      <span><span id="answeredCount">0 of {{ questions|length }} answered</span> · <span class="quiz-progress-pct" id="progressPct">0%</span></span>
+    </div>
+    <div class="quiz-progress-bar" role="progressbar" aria-label="Quiz progress"
+         aria-valuemin="0" aria-valuemax="{{ questions|length }}" aria-valuenow="0" id="progressBar">
+      <div class="quiz-progress-fill" id="progressFill" style="width:0%;"></div>
+    </div>
+  </div>
+
+  <form method="POST" id="quizForm">
+    {% csrf_token %}
+
+    {% regroup questions by category as category_groups %}
+
+    {% for group in category_groups %}
+    <div class="mb-2">
+      <!-- Category header -->
+      <div class="category-badge cat-{{ group.grouper }}">
+        <i class="fas fa-{% if group.grouper == 'interest' %}star{% elif group.grouper == 'strength' %}dumbbell{% elif group.grouper == 'personality' %}user-circle{% else %}heart{% endif %}"></i>
+        {{ group.grouper|capfirst }} Questions
+      </div>
+
+      {% for question in group.list %}
+      <div class="quiz-card" id="qcard-{{ question.pk }}">
+        <p class="fw-800 text-dark mb-3" style="font-size:0.95rem;">
+          <span class="text-primary me-2" style="font-size:0.8rem;">Q{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span>
+          {{ question.text }}
+          <i class="fas fa-check-circle q-check" aria-hidden="true"></i>
+        </p>
+        <div class="row g-2">
+          {% for option in question.options.all %}
+          <div class="col-12 col-sm-6">
+            <label class="option-label w-100" for="opt-{{ option.pk }}">
+              <input type="radio" class="option-radio" id="opt-{{ option.pk }}"
+                     name="q_{{ question.pk }}" value="{{ option.pk }}" required>
+              <div class="option-dot"></div>
+              <span style="font-size:0.85rem;color:#1e293b;">{{ option.text }}</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    <div class="text-center mt-4 pb-4">
+      <button type="submit" class="btn btn-primary fw-800 rounded-pill px-5" style="font-size:1rem;padding:14px 40px;">
+        <i class="fas fa-magic me-2"></i>See My Career Matches
+      </button>
+      <p class="text-muted small mt-2">All questions must be answered to get your results.</p>
+    </div>
+  </form>
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="fas fa-clipboard-list fa-4x mb-3 d-block" style="color:#c7d2fe;"></i>
+    <h4 class="fw-800 text-dark">Quiz Coming Soon</h4>
+    <p class="text-muted mb-3">Our career assessment is being built. Browse career profiles in the meantime.</p>
+    <a href="{% url 'career:career_profiles' %}" class="btn btn-primary fw-700 rounded-pill px-5">
+      <i class="fas fa-compass me-2"></i>Browse Career Ideas
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if questions %}
+<script>
+var totalQ = {{ questions|length }};
+var answered = {};
+var cards = Array.prototype.slice.call(document.querySelectorAll('.quiz-card'));
+var progressEl = document.getElementById('quizProgress');
+var navbar = document.querySelector('.site-navbar');
+
+function updateProgress() {
+  var count = Object.keys(answered).length;
+  var pct = Math.round(count / totalQ * 100);
+  document.getElementById('answeredCount').textContent = count + ' of ' + totalQ + ' answered';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressBar').setAttribute('aria-valuenow', count);
+}
+
+function markAnswered(radio) {
+  var card = radio.closest('.quiz-card');
+  card.querySelectorAll('.option-label').forEach(function(lbl) {
+    lbl.classList.remove('selected');
+  });
+  radio.closest('.option-label').classList.add('selected');
+  card.classList.add('answered');
+  card.classList.remove('missing');
+  answered[radio.name] = true;
+}
+
+function stickyOffset() {
+  return (navbar && !navbar.classList.contains('nav-hidden')) ? navbar.offsetHeight : 0;
+}
+
+// Keep the bar below the navbar when it is shown, flush to top when it hides,
+// and track which question is currently in view.
+function onScroll() {
+  progressEl.style.top = stickyOffset() + 'px';
+  progressEl.classList.toggle('is-stuck', progressEl.getBoundingClientRect().top <= stickyOffset() + 1 && window.scrollY > 0);
+
+  var line = progressEl.getBoundingClientRect().bottom + 40;
+  var current = 0;
+  cards.forEach(function(c, i) {
+    if (c.getBoundingClientRect().top <= line) current = i;
+  });
+  document.getElementById('progressLabel').textContent = 'Question ' + (current + 1) + ' of ' + totalQ;
+}
+
+function scrollToCard(card) {
+  var y = card.getBoundingClientRect().top + window.scrollY - progressEl.offsetHeight - stickyOffset() - 16;
+  window.scrollTo({ top: y, behavior: 'smooth' });
+}
+
+document.addEventListener('change', function(e) {
+  var radio = e.target.closest('input[type="radio"]');
+  if (!radio) return;
+  var wasAnswered = !!answered[radio.name];
+  markAnswered(radio);
+  updateProgress();
+
+  // On first answer, move on to the next unanswered question
+  if (!wasAnswered) {
+    var idx = cards.indexOf(radio.closest('.quiz-card'));
+    var next = cards.slice(idx + 1).concat(cards.slice(0, idx)).filter(function(c) {
+      return !c.classList.contains('answered');
+    })[0];
+    if (next) setTimeout(function() { scrollToCard(next); }, 250);
+  }
+});
+
+// Restore selections on back navigation
+document.querySelectorAll('input[type="radio"]:checked').forEach(markAnswered);
+updateProgress();
+
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', onScroll);
+if (navbar && window.MutationObserver) {
+  new MutationObserver(onScroll).observe(navbar, { attributes: true, attributeFilter: ['class'] });
+}
+onScroll();
+
+// Validate on submit
+document.getElementById('quizForm').addEventListener('submit', function(e) {
+  var unanswered = totalQ - Object.keys(answered).length;
+  if (unanswered > 0) {
+    e.preventDefault();
+    var missing = cards.filter(function(c) { return !c.classList.contains('answered'); });
+    missing.forEach(function(c) { c.classList.add('missing'); });
+    if (missing[0]) scrollToCard(missing[0]);
+    cnToast('Please answer all ' + totalQ + ' questions before submitting (' + unanswered + ' remaining).', 'warning');
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

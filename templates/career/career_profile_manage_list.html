@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Manage Career Profiles | CareerNext{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <h1><i class="fas fa-briefcase me-2"></i>Manage Career Profiles</h1>
+      <p class="mb-0 opacity-75 small">Staff-only management of career profiles.</p>
+    </div>
+    <a href="{% url 'career:career_profile_create' %}" class="btn btn-light fw-bold"><i class="fas fa-plus me-1"></i>Add Career Profile</a>
+  </div>
+</div>
+<div class="container pb-5">
+  <form method="get" class="mb-3">
+    <div class="input-group" style="max-width:400px;">
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search profiles...">
+      <button class="btn btn-outline-primary" type="submit"><i class="fas fa-search"></i></button>
+    </div>
+  </form>
+  {% if messages %}
+    {% for m in messages %}<div class="alert alert-success alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}
+  {% endif %}
+  {% if profiles %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead class="table-light"><tr><th>Title</th><th>Demand</th><th>Courses</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for p in profiles %}
+        <tr>
+          <td><a href="{% url 'career:career_profile_detail' p.slug %}" class="fw-semibold text-decoration-none">{{ p.title }}</a></td>
+          <td><span class="badge bg-{{ p.get_demand_color }}">{{ p.get_demand_level_display }}</span></td>
+          <td>{{ p.course_count }}</td>
+          <td>
+            <a href="{% url 'career:career_profile_edit' p.pk %}" class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-edit"></i> Edit</a>
+            <a href="{% url 'career:career_profile_delete' p.pk %}" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i> Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="fas fa-briefcase fa-3x mb-3 opacity-25"></i>
+    <p>No career profiles yet.</p>
+    <a href="{% url 'career:career_profile_create' %}" class="btn btn-primary">Add Career Profile</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

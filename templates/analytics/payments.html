@@ -1,0 +1,314 @@
+{% extends "analytics/base_analytics.html" %}
+{% block analytics_title %}Payment Monitor{% endblock %}
+{% block page_title %}💳 Payment Monitor{% endblock %}
+{% block page_subtitle %}Pending, stale, and failed payments, no admin navigation needed{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Status filter pills */
+.status-pills { display:flex;gap:.4rem;margin-bottom:1.25rem;flex-wrap:wrap; }
+.status-pill  { padding:.3rem .85rem;border-radius:20px;font-size:.78rem;font-weight:700;text-decoration:none;border:1.5px solid var(--border);color:var(--muted);background:var(--card); }
+.status-pill:hover { border-color:var(--blue);color:var(--blue); }
+.status-pill.active-pending  { background:var(--amber-lt);border-color:var(--amber);color:var(--amber); }
+.status-pill.active-failed   { background:var(--red-lt);border-color:var(--red);color:var(--red); }
+.status-pill.active-completed{ background:var(--green-lt);border-color:var(--green);color:var(--green); }
+.status-pill.active-refunded { background:var(--purple-lt);border-color:var(--purple);color:var(--purple); }
+
+/* Alert banners */
+.alert     { border-radius:10px;padding:.85rem 1.1rem;font-size:.82rem;font-weight:600;margin-bottom:1.1rem;display:flex;align-items:center;gap:.6rem; }
+.alert-warn{ background:var(--amber-lt);border:1.5px solid var(--amber-bd);color:#92400e; }
+.alert-err { background:var(--red-lt);border:1.5px solid var(--red-bd);color:#7f1d1d; }
+
+/* KPI colour variants (payments-specific) */
+.kpi.danger { border-left:4px solid var(--red);   }
+.kpi.warn   { border-left:4px solid var(--amber); }
+.kpi.green  { border-left:4px solid var(--green); }
+.kpi.blue   { border-left:4px solid var(--blue);  }
+.kpi.danger .kpi-val { color:var(--red);   }
+.kpi.warn   .kpi-val { color:var(--amber); }
+.kpi.green  .kpi-val { color:var(--green); }
+
+/* Card header bar */
+.card-header { display:flex;align-items:center;justify-content:space-between;padding:.85rem 1.2rem;border-bottom:1px solid var(--border); }
+.card-count  { font-size:.78rem;font-weight:700;padding:.2rem .6rem;border-radius:20px; }
+.count-pending  { background:var(--amber-lt);color:var(--amber); }
+.count-failed   { background:var(--red-lt);color:var(--red); }
+.count-ok       { background:var(--green-lt);color:var(--green); }
+.count-neutral  { background:var(--blue-lt);color:var(--blue); }
+
+/* Age badges */
+.age-ok   { display:inline-block;padding:.15rem .5rem;border-radius:20px;font-size:.7rem;font-weight:700;background:var(--green-lt);color:var(--green); }
+.age-warn { display:inline-block;padding:.15rem .5rem;border-radius:20px;font-size:.7rem;font-weight:700;background:var(--amber-lt);color:var(--amber); }
+.age-err  { display:inline-block;padding:.15rem .5rem;border-radius:20px;font-size:.7rem;font-weight:700;background:var(--red-lt);color:var(--red); }
+
+/* Payment status badges */
+.b-pending   { background:var(--amber-lt);color:var(--amber); }
+.b-completed { background:var(--green-lt);color:var(--green); }
+.b-failed    { background:var(--red-lt);color:var(--red);    }
+.b-refunded  { background:var(--purple-lt);color:var(--purple); }
+
+/* Code cells */
+.code       { font-family:monospace;font-size:.76rem;color:var(--muted);background:var(--border);padding:.1rem .35rem;border-radius:4px; }
+.code-green { font-family:monospace;font-size:.76rem;color:var(--green);background:var(--green-lt);padding:.1rem .35rem;border-radius:4px;font-weight:700; }
+
+/* Row admin link */
+.row-link       { font-size:.72rem;color:var(--blue);text-decoration:none;white-space:nowrap; }
+.row-link:hover { text-decoration:underline; }
+
+/* Table scroll */
+.tbl-scroll { overflow-x:auto; }
+
+/* Empty state */
+.empty { padding:2.5rem;text-align:center;color:var(--muted);font-size:.85rem; }
+
+/* Override .card for payment sections (no default padding so card-header works) */
+.pay-card { background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:1.25rem;overflow:hidden; }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'admin:payments_payment_changelist' %}?status__exact=pending" target="_blank" class="btn-action amber">
+  Open in Admin ↗
+</a>
+{% endblock %}
+
+{% block analytics_content %}
+
+{% if very_stale %}
+<div class="alert alert-err">
+  🔴 <strong>{{ very_stale }} payment{{ very_stale|pluralize }}</strong> have been pending for over 6 hours, these may be stuck or abandoned.
+</div>
+{% endif %}
+{% if stale_pending and not very_stale %}
+<div class="alert alert-warn">
+  ⚠️ <strong>{{ stale_pending }} payment{{ stale_pending|pluralize }}</strong> have been pending for over 1 hour, worth checking.
+</div>
+{% endif %}
+{% if with_mpesa_code %}
+<div class="alert alert-warn">
+  📥 <strong>{{ with_mpesa_code }} pending payment{{ with_mpesa_code|pluralize }}</strong> ha{{ with_mpesa_code|pluralize:"s,ve" }} a user-submitted M-Pesa code awaiting manual verification.
+</div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi {% if total_pending %}warn{% endif %}">
+    <div class="kpi-label">Pending</div>
+    <div class="kpi-val">{{ total_pending }}</div>
+    <div class="kpi-sub">awaiting confirmation</div>
+  </div>
+  <div class="kpi {% if stale_pending %}warn{% endif %}">
+    <div class="kpi-label">Stale (&gt;1h)</div>
+    <div class="kpi-val">{{ stale_pending }}</div>
+    <div class="kpi-sub">possibly stuck</div>
+  </div>
+  <div class="kpi {% if very_stale %}danger{% endif %}">
+    <div class="kpi-label">Very Stale (&gt;6h)</div>
+    <div class="kpi-val">{{ very_stale }}</div>
+    <div class="kpi-sub">likely abandoned</div>
+  </div>
+  <div class="kpi {% if with_mpesa_code %}warn{% endif %}">
+    <div class="kpi-label">M-Pesa Code Submitted</div>
+    <div class="kpi-val">{{ with_mpesa_code }}</div>
+    <div class="kpi-sub">manual verification needed</div>
+  </div>
+  <div class="kpi {% if total_failed %}danger{% endif %}">
+    <div class="kpi-label">Failed</div>
+    <div class="kpi-val">{{ total_failed }}</div>
+    <div class="kpi-sub">all time</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-label">Completed Today</div>
+    <div class="kpi-val">{{ completed_today }}</div>
+  </div>
+  <div class="kpi blue">
+    <div class="kpi-label">Revenue Today</div>
+    <div class="kpi-val">KES {{ revenue_today }}</div>
+  </div>
+</div>
+
+<div class="status-pills">
+  <a href="?" class="status-pill {% if not status_filter %}active-pending{% endif %}">All</a>
+  <a href="?status=pending"   class="status-pill {% if status_filter == 'pending'   %}active-pending{% endif %}">🟡 Pending (full list)</a>
+  <a href="?status=failed"    class="status-pill {% if status_filter == 'failed'    %}active-failed{% endif %}">🔴 Failed (full list)</a>
+  <a href="?status=completed" class="status-pill {% if status_filter == 'completed' %}active-completed{% endif %}">🟢 Completed (full list)</a>
+  <a href="?status=refunded"  class="status-pill {% if status_filter == 'refunded'  %}active-refunded{% endif %}">🟣 Refunded (full list)</a>
+</div>
+
+{% if filtered_qs is not None %}
+<div class="pay-card">
+  <div class="card-header">
+    <span class="card-title" style="margin:0;">{{ status_filter|title }} Payments (up to 200)</span>
+    <span class="card-count count-neutral">{{ filtered_qs|length }} rows</span>
+  </div>
+  <div class="tbl-scroll">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>User</th><th>Phone</th><th>Feature</th><th>Amount</th>
+          <th>M-Pesa Code</th><th>Checkout ID</th><th>Date</th><th>Admin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in filtered_qs %}
+        <tr>
+          <td>{{ p.user.email }}</td>
+          <td>{{ p.phone_number|default:"—" }}</td>
+          <td>{{ p.get_feature_display }}</td>
+          <td>KES {{ p.amount }}</td>
+          <td>{% if p.mpesa_code %}<span class="code-green">{{ p.mpesa_code }}</span>{% else %}<span style="color:var(--muted);">—</span>{% endif %}</td>
+          <td><span class="code">{{ p.checkout_id|default:"—" }}</span></td>
+          <td>{{ p.created_at|date:"d M H:i" }}</td>
+          <td><a class="row-link" href="{% url 'admin:payments_payment_change' p.pk %}" target="_blank">Edit ↗</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty">No {{ status_filter }} payments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+
+<!-- PENDING -->
+<div class="pay-card">
+  <div class="card-header">
+    <span class="card-title" style="margin:0;">🟡 Pending Payments</span>
+    <span class="card-count count-pending">{{ pending_annotated|length }}</span>
+  </div>
+  {% if pending_annotated %}
+  <div class="tbl-scroll">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Age</th><th>User</th><th>Phone</th><th>Feature</th><th>Amount</th>
+          <th>M-Pesa Code</th><th>Checkout ID</th><th>Initiated</th><th>Admin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in pending_annotated %}
+        <tr>
+          <td><span class="age-{{ row.urgency }}">{{ row.age_label }}</span></td>
+          <td>{{ row.p.user.email }}</td>
+          <td>{{ row.p.phone_number|default:"—" }}</td>
+          <td>{{ row.p.get_feature_display }}</td>
+          <td><strong>KES {{ row.p.amount }}</strong></td>
+          <td>
+            {% if row.p.mpesa_code %}
+              <span class="code-green">{{ row.p.mpesa_code }}</span>
+            {% else %}
+              <span style="color:var(--muted);font-size:.72rem;">not submitted</span>
+            {% endif %}
+          </td>
+          <td><span class="code">{{ row.p.checkout_id|default:"—" }}</span></td>
+          <td style="white-space:nowrap;">{{ row.p.created_at|date:"d M H:i" }}</td>
+          <td><a class="row-link" href="{% url 'admin:payments_payment_change' row.p.pk %}" target="_blank">Edit ↗</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">✅ No pending payments right now.</div>
+  {% endif %}
+</div>
+
+<!-- FAILED -->
+<div class="pay-card">
+  <div class="card-header">
+    <span class="card-title" style="margin:0;">🔴 Failed Payments (last 50)</span>
+    <span class="card-count count-failed">{{ failed_qs|length }}</span>
+  </div>
+  {% if failed_qs %}
+  <div class="tbl-scroll">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>User</th><th>Phone</th><th>Feature</th><th>Amount</th>
+          <th>Checkout ID</th><th>Failed At</th><th>Admin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in failed_qs %}
+        <tr>
+          <td>{{ p.user.email }}</td>
+          <td>{{ p.phone_number|default:"—" }}</td>
+          <td>{{ p.get_feature_display }}</td>
+          <td>KES {{ p.amount }}</td>
+          <td><span class="code">{{ p.checkout_id|default:"—" }}</span></td>
+          <td>{{ p.created_at|date:"d M H:i" }}</td>
+          <td><a class="row-link" href="{% url 'admin:payments_payment_change' p.pk %}" target="_blank">Edit ↗</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">No failed payments.</div>
+  {% endif %}
+</div>
+
+<!-- RECENTLY COMPLETED -->
+<div class="pay-card">
+  <div class="card-header">
+    <span class="card-title" style="margin:0;">🟢 Recently Completed (last 30)</span>
+    <span class="card-count count-ok">{{ completed_qs|length }}</span>
+  </div>
+  {% if completed_qs %}
+  <div class="tbl-scroll">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>User</th><th>Phone</th><th>Feature</th><th>Amount</th>
+          <th>M-Pesa Code</th><th>Completed At</th><th>Admin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in completed_qs %}
+        <tr>
+          <td>{{ p.user.email }}</td>
+          <td>{{ p.phone_number|default:"—" }}</td>
+          <td>{{ p.get_feature_display }}</td>
+          <td><strong style="color:var(--green);">KES {{ p.amount }}</strong></td>
+          <td>{% if p.mpesa_code %}<span class="code-green">{{ p.mpesa_code }}</span>{% else %}—{% endif %}</td>
+          <td>{{ p.updated_at|date:"d M H:i" }}</td>
+          <td><a class="row-link" href="{% url 'admin:payments_payment_change' p.pk %}" target="_blank">Edit ↗</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">No completed payments yet.</div>
+  {% endif %}
+</div>
+
+{% if refunded_qs %}
+<div class="pay-card">
+  <div class="card-header">
+    <span class="card-title" style="margin:0;">🟣 Refunded (last 20)</span>
+    <span class="card-count" style="background:var(--purple-lt);color:var(--purple);">{{ refunded_qs|length }}</span>
+  </div>
+  <div class="tbl-scroll">
+    <table class="tbl">
+      <thead>
+        <tr><th>User</th><th>Feature</th><th>Amount</th><th>Date</th><th>Admin</th></tr>
+      </thead>
+      <tbody>
+        {% for p in refunded_qs %}
+        <tr>
+          <td>{{ p.user.email }}</td>
+          <td>{{ p.get_feature_display }}</td>
+          <td>KES {{ p.amount }}</td>
+          <td>{{ p.created_at|date:"d M H:i" }}</td>
+          <td><a class="row-link" href="{% url 'admin:payments_payment_change' p.pk %}" target="_blank">Edit ↗</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

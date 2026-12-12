@@ -1,0 +1,578 @@
+{% extends "base.html" %}
+{% load static %}
+{% block footer %}{% include 'partials/site_footer.html' %}{% endblock %}
+
+{% block title %}What Course Can I Do With My KCSE {{ kcse_year }} Grades? | CareerNext{% endblock %}
+
+{% block meta %}<meta name="description" content="Enter your KCSE {{ kcse_year }} results once. CareerNext matches you to every university, KMTC, TVET and TTC course you qualify for via KUCCPS, and CareerNext AI answers your questions.">{% endblock %}
+{% block og_meta %}
+<meta property="og:title" content="CareerNext: Find Every KUCCPS Course Your KCSE Grades Qualify For">
+<meta property="og:description" content="Enter your KCSE results once and get matched to every university, KMTC, TVET and TTC course you qualify for, with career guidance from CareerNext AI.">
+{% endblock %}
+{% block twitter_meta %}
+<meta name="twitter:title" content="CareerNext: Find Every KUCCPS Course Your KCSE Grades Qualify For">
+<meta name="twitter:description" content="Enter your KCSE results once and see every course you qualify for, then ask CareerNext AI what fits you best.">
+{% endblock %}
+
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<style>
+/* ── Success story cards ── */
+.hm-stories-wrap { position: relative; }
+.hm-stories { display: flex !important; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 !important; padding: .5rem .25rem 1.25rem !important; align-items: stretch; }
+.hm-stories::-webkit-scrollbar { display: none; }
+.hm-stories > * { flex: 0 0 min(86%, 360px) !important; scroll-snap-align: start; display: flex; }
+@media (min-width: 992px) { .hm-stories > * { flex-basis: calc((100% - 2.5rem) / 3) !important; } }
+.story-card {
+  --accent: #2563eb;
+  position: relative; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 1.5rem 1.4rem 1.2rem; display: flex; flex-direction: column; gap: 1rem; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.12);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.story-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--accent); }
+.story-card:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(15,23,42,.05), 0 18px 36px -14px rgba(15,23,42,.22); }
+.story-meta    { display: flex; align-items: center; gap: .85rem; }
+.story-avatar  { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 800; flex-shrink: 0; box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px currentColor; }
+.story-name    { font-size: .95rem; font-weight: 800; color: var(--text); line-height: 1.2; }
+.story-county  { font-size: .72rem; color: var(--text-3); margin-top: 3px; }
+.story-work    { font-size: .72rem; color: #047857; font-weight: 600; display: flex; align-items: center; gap: .35rem; background: #ecfdf5; border-radius: 8px; padding: .35rem .6rem; align-self: flex-start; }
+.story-quote   { font-size: .92rem; color: var(--text-2); line-height: 1.65; flex: 1; position: relative; padding-top: 1.6rem; margin: 0; }
+.story-quote::before { content: '\201C'; position: absolute; left: -2px; top: -.35rem; font-size: 3.4rem; color: var(--accent); opacity: .22; line-height: 1; font-family: Georgia, serif; }
+.story-prog      { border-top: 1px dashed var(--border); padding-top: .9rem; }
+.story-prog-name { font-size: .86rem; font-weight: 800; color: var(--text); line-height: 1.3; }
+.story-prog-inst { font-size: .76rem; color: var(--text-2); }
+.story-pathway   { display: inline-flex; align-items: center; gap: .3rem; margin-top: .55rem; font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; }
+.grade-badge     { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 800; padding: 3px 10px; border-radius: 20px; border: 1px solid; }
+.story-nav { display: flex; align-items: center; justify-content: center; gap: .9rem; margin-top: .25rem; }
+.story-arrow { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all .2s; box-shadow: var(--shadow-sm); }
+.story-arrow:hover { background: #2563eb; border-color: #2563eb; color: #fff; }
+.story-dots { display: flex; gap: .4rem; align-items: center; }
+.story-dot { width: 8px; height: 8px; border-radius: 999px; border: 0; padding: 0; background: var(--border); cursor: pointer; transition: all .3s; }
+.story-dot.active { width: 24px; background: #2563eb; }
+body.dark .story-card { box-shadow: 0 8px 24px -12px rgba(0,0,0,.6); }
+body.dark .story-work { background: rgba(4,120,87,.18); color: #34d399; }
+/* ── Articles ── */
+.art-grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .art-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 992px) { .art-grid { grid-template-columns: repeat(3, 1fr); } .art-card--lead { grid-column: span 2; grid-row: span 2; } }
+.art-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; text-decoration: none !important; color: var(--text); box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -14px rgba(15,23,42,.14); transition: transform .25s, box-shadow .25s, border-color .25s; }
+.art-card:hover { transform: translateY(-4px); border-color: #93c5fd; box-shadow: 0 18px 36px -14px rgba(15,23,42,.24); color: var(--text); }
+.art-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #1e3a8a; }
+.art-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+.art-card:hover .art-media img { transform: scale(1.05); }
+.art-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1e3a8a, #2563eb); }
+.art-ph i { font-size: 2.2rem; color: rgba(255,255,255,.5); }
+.art-flag { position: absolute; top: .75rem; left: .75rem; font-size: .68rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.art-flag i { font-size: .55rem; }
+.art-body { display: flex; flex-direction: column; flex: 1; padding: 1.1rem 1.25rem 1.25rem; }
+.art-meta { font-size: .72rem; color: var(--text-3); display: flex; align-items: center; gap: .4rem; }
+.art-title { font-size: 1.02rem; font-weight: 800; line-height: 1.35; margin: .55rem 0 0; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.art-card--lead .art-title { font-size: 1.3rem; -webkit-line-clamp: 3; }
+.art-excerpt { font-size: .84rem; color: var(--text-2); line-height: 1.6; margin: .5rem 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.art-card--lead .art-excerpt { -webkit-line-clamp: 4; font-size: .9rem; }
+.art-more { margin-top: auto; padding-top: 1rem; font-size: .8rem; font-weight: 700; color: var(--primary, #2563eb); }
+.art-more i { font-size: .7rem; transition: transform .2s; }
+.art-card:hover .art-more i { transform: translateX(4px); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── HERO ── -->
+<section class="hm-hero photo-hero" style="--photo:url('{% static 'images/photos/graduation.webp' %}');--photo-sm:url('{% static 'images/photos/graduation-800.webp' %}');">
+  <div class="container">
+    <div class="hm-hero-grid">
+
+      <div>
+        <span class="hm-pill"><span class="dot"></span>KCSE {{ kcse_year }} course matching &middot; CareerNext AI</span>
+
+        <h1>See every course your <span class="hl">KCSE {{ kcse_year }}</span> grades qualify for</h1>
+
+        <p class="hm-lead">Enter your results once. We match you to every university, KMTC, TVET and TTC course you qualify for, and CareerNext AI helps you choose the right one.</p>
+
+        <div class="hm-cta">
+          <a href="{% url 'career:home' %}" class="btn btn-main"><i class="fas fa-bullseye"></i>Find My Courses</a>
+          {% if user.is_authenticated %}
+          <a href="{% url 'career:career_chat' %}" class="btn btn-ghost"><i class="fas fa-comments"></i>Ask CareerNext AI</a>
+          {% else %}
+          <a href="{% url 'accounts:register' %}" class="btn btn-ghost"><i class="fas fa-user-plus"></i>Create Free Account</a>
+          {% endif %}
+        </div>
+
+        <p class="hm-trust">
+          <span><i class="fas fa-database"></i>Built on KUCCPS portal data</span>
+          <span><i class="fas fa-shield-halved"></i>Your results stay private</span>
+        </p>
+
+        <nav class="hm-quick" aria-label="Choose a pathway">
+          {% for name, icon, rule, color, url in pathway_rules %}
+          <a href="{{ url }}"><i class="fas {{ icon }}"></i>{{ name }}</a>
+          {% endfor %}
+        </nav>
+      </div>
+
+      <!-- Illustrative engine preview (desktop only) -->
+      <div class="hm-preview" aria-hidden="true">
+        <div class="hm-preview-card">
+          <div class="hm-preview-title"><span>Sample match results</span><span style="width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80;"></span></div>
+          {% for pathway, course, tag, color in sample_matches %}
+          <div class="hm-match">
+            <span class="bar" style="background:{{ color }};"></span>
+            <div class="c">{{ course }}<div class="p">{{ pathway }}</div></div>
+            <span class="t"><i class="fas fa-check me-1"></i>{{ tag }}</span>
+          </div>
+          {% endfor %}
+          <div class="hm-ai-note"><i class="fas fa-brain"></i><span>"Which of these suits me if I prefer hands-on work?" <b>Ask CareerNext AI.</b></span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="hm-stats">
+      {% for num, label in home_stats %}
+      <div class="hm-stat">
+        <div class="n"><span class="counter" data-target="{{ num }}">{{ num }}</span>+</div>
+        <div class="l">{{ label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  var counters = document.querySelectorAll('.counter[data-target]');
+  if (!counters.length || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    counters.forEach(function(c){ c.textContent = Number(c.dataset.target).toLocaleString(); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (!e.isIntersecting) return;
+      var el = e.target, target = parseInt(el.dataset.target), startTime = null, duration = 1200;
+      function step(ts){
+        if (!startTime) startTime = ts;
+        var prog = Math.min((ts - startTime) / duration, 1);
+        el.textContent = Math.round((1 - Math.pow(1 - prog, 3)) * target).toLocaleString();
+        if (prog < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+      io.unobserve(el);
+    });
+  }, { threshold: 0.5 });
+  counters.forEach(function(c){ io.observe(c); });
+})();
+</script>
+
+
+<!-- ── PATHWAYS ── -->
+<section class="hm-section hm-section--alt">
+  <div class="container">
+    <div class="hm-head reveal">
+      <span class="section-eyebrow">Course Matching</span>
+      <h2 class="section-header">Matched the way KUCCPS places you</h2>
+      <p class="section-sub">Each pathway is checked against the rule that actually applies to it, so you only see courses you can apply for.</p>
+    </div>
+    <div class="hm-paths">
+      {% for name, icon, rule, color, url in pathway_rules %}
+      <a href="{{ url }}" class="hm-path reveal" style="--pw:{{ color }};">
+        <div class="ic"><i class="fas {{ icon }}"></i></div>
+        <h3>{{ name }}</h3>
+        <p>{{ rule }}</p>
+        <span class="go">Start <i class="fas fa-arrow-right ms-1"></i></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+
+<!-- ── FEATURES ── -->
+<section class="hm-section">
+  <div class="container">
+    <div class="hm-head reveal">
+      <span class="section-eyebrow" style="color:var(--accent);background:rgba(22,163,74,0.08);">Platform</span>
+      <h2 class="section-header">Everything after your results</h2>
+      <p class="section-sub">Matching, AI guidance and career research in one place.</p>
+    </div>
+    <div class="hm-features">
+      <a href="{% url 'career:home' %}" class="hm-feat reveal">
+        <div class="feature-icon feature-icon-blue"><i class="fas fa-bullseye"></i></div>
+        <div><h3>Course Matching Engine{% if engine_price %}<span class="hm-badge paid">From KES {{ engine_price }}</span>{% else %}<span class="hm-badge free">Free</span>{% endif %}</h3><p>Every Degree, Diploma, KMTC, TVET and TTC course you qualify for.</p></div>
+        <i class="fas fa-chevron-right chev"></i>
+      </a>
+      <a href="{% url 'career:career_chat' %}" class="hm-feat reveal">
+        <div class="feature-icon feature-icon-purple"><i class="fas fa-brain"></i></div>
+        <div><h3>CareerNext AI</h3><p>Ask which course fits you. It already knows your KCSE results.</p></div>
+        <i class="fas fa-chevron-right chev"></i>
+      </a>
+      <a href="{% url 'career:quiz' %}" class="hm-feat reveal">
+        <div class="feature-icon feature-icon-teal"><i class="fas fa-clipboard-question"></i></div>
+        <div><h3>Career Quiz</h3><p>Discover careers that match your interests.</p></div>
+        <i class="fas fa-chevron-right chev"></i>
+      </a>
+      <a href="{% url 'career:career_profiles' %}" class="hm-feat reveal">
+        <div class="feature-icon feature-icon-orange"><i class="fas fa-user-tie"></i></div>
+        <div><h3>Career Profiles</h3><p>60+ careers with salary info and the courses that lead to them.</p></div>
+        <i class="fas fa-chevron-right chev"></i>
+      </a>
+      <a href="{% url 'institutions:institution_types_list' %}" class="hm-feat reveal">
+        <div class="feature-icon feature-icon-green"><i class="fas fa-university"></i></div>
+        <div><h3>All Institutions</h3><p>Universities, KMTCs, TVETs &amp; TTCs.</p></div>
+        <i class="fas fa-chevron-right chev"></i>
+      </a>
+      <a href="{% url 'clusterpoints:calculator' %}" class="hm-feat reveal">
+        <div class="feature-icon feature-icon-red"><i class="fas fa-calculator"></i></div>
+        <div><h3>Cluster Points Calculator{% if calculator_price %}<span class="hm-badge paid">From KES {{ calculator_price }}</span>{% else %}<span class="hm-badge free">Free</span>{% endif %}</h3><p>Check your degree cluster points. The engine uses them for you.</p></div>
+        <i class="fas fa-chevron-right chev"></i>
+      </a>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── WHERE YOUR RESULTS CAN TAKE YOU (photos) ── -->
+<section class="hm-section">
+  <div class="container">
+    <div class="hm-head">
+      <span class="section-eyebrow">Every Pathway</span>
+      <h2 class="section-header">Where your KCSE results can take you</h2>
+      <p class="section-sub">Degree, health and technical courses, all matched against your grades in one place.</p>
+    </div>
+    <div class="photo-grid">
+      <a href="{% url 'career:career_profiles' %}" class="photo-card">
+        <img src="{% static 'images/photos/graduation-800.webp' %}" srcset="{% static 'images/photos/graduation-800.webp' %} 800w, {% static 'images/photos/graduation.webp' %} 1600w" sizes="(max-width: 768px) 100vw, 50vw" alt="University graduates celebrating at their graduation" loading="lazy" decoding="async" width="800" height="533">
+        <div class="pc-body"><h3 class="pc-title">University degrees</h3><p class="pc-text">Matched on your cluster points and subject requirements.</p></div>
+      </a>
+      <a href="{% url 'career:career_profiles' %}?sector=health" class="photo-card">
+        <img src="{% static 'images/photos/nursing-students-800.webp' %}" srcset="{% static 'images/photos/nursing-students-800.webp' %} 800w, {% static 'images/photos/nursing-students.webp' %} 1600w" sizes="(max-width: 768px) 100vw, 50vw" alt="Nursing students in white uniforms" loading="lazy" decoding="async" width="800" height="533">
+        <div class="pc-body"><h3 class="pc-title">KMTC &amp; health courses</h3><p class="pc-text">Nursing, clinical medicine, pharmacy and more.</p></div>
+      </a>
+      <a href="{% url 'career:career_profiles' %}?sector=engineering" class="photo-card">
+        <img src="{% static 'images/photos/workshop-800.webp' %}" srcset="{% static 'images/photos/workshop-800.webp' %} 800w, {% static 'images/photos/workshop.webp' %} 1600w" sizes="(max-width: 768px) 100vw, 50vw" alt="Students training in a technical college engineering workshop" loading="lazy" decoding="async" width="800" height="533">
+        <div class="pc-body"><h3 class="pc-title">TVET, diploma &amp; artisan</h3><p class="pc-text">Hands-on technical courses at TVETs and national polytechnics.</p></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── HOW IT WORKS ── -->
+<section class="hm-section hm-section--alt">
+  <div class="container">
+    <div class="hm-head reveal">
+      <span class="section-eyebrow">How It Works</span>
+      <h2 class="section-header">Three simple steps</h2>
+      <p class="section-sub">From your KCSE results to a confident course choice.</p>
+    </div>
+    <div class="hm-steps">
+      <div class="hm-step reveal">
+        <div class="num" style="background:rgba(37,99,235,0.1);color:var(--primary);">1</div>
+        <div><h3>Tell the engine your results</h3><p>Pick a pathway and enter your KCSE grades once, or upload your result slip. We handle the rest.</p></div>
+      </div>
+      <div class="hm-step reveal reveal-d1">
+        <div class="num" style="background:rgba(22,163,74,0.1);color:var(--accent);">2</div>
+        <div><h3>Get your matches</h3><p>See every course you qualify for, with the institutions offering it, so you know exactly what to apply for.</p></div>
+      </div>
+      <div class="hm-step reveal reveal-d2">
+        <div class="num" style="background:rgba(124,58,237,0.1);color:var(--purple);">3</div>
+        <div><h3>Decide with CareerNext AI</h3><p>Ask which of your matches fits your interests, compare careers and salaries, then choose with confidence.</p></div>
+      </div>
+    </div>
+    <div class="hm-center-cta reveal">
+      <a href="{% url 'career:home' %}" class="btn btn-primary"><i class="fas fa-bullseye me-2"></i>Start Matching</a>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── SPOTLIGHT & TRENDS ── -->
+{% include "courses/spotlight_trends.html" %}
+
+
+<!-- ── SUCCESS STORIES ── -->
+<section class="hm-section hm-section--alt">
+  <div class="container">
+    <div class="hm-head reveal">
+      <span class="section-eyebrow">
+        <i class="bi bi-people-fill me-1"></i>Student Stories
+      </span>
+      <h2 class="section-header">From KCSE Results to Real Careers</h2>
+      <p class="section-sub">Students across Kenya who used CareerNext to find their right path</p>
+    </div>
+
+    <div class="hm-stories-wrap">
+    <div class="hm-stories" id="storyTrack">
+      {% for story in stories %}
+      <div>
+        <div class="story-card" style="--accent:{{ story.avatar_color }};">
+          <div class="story-meta">
+            <div class="story-avatar" style="background:{{ story.avatar_bg }};color:{{ story.avatar_color }};">{{ story.initials }}</div>
+            <div>
+              <div class="story-name">{{ story.name }}</div>
+              {% if story.county %}<div class="story-county"><i class="bi bi-geo-alt-fill me-1"></i>{{ story.county }}</div>{% endif %}
+            </div>
+            {% if story.kcse_grade %}
+            <span class="grade-badge ms-auto" style="background:#f0fdf4;color:#15803d;border-color:#86efac;">
+              <i class="bi bi-star-fill" style="font-size:.55rem;"></i>{{ story.kcse_grade }}
+            </span>
+            {% endif %}
+          </div>
+          {% if story.work_location %}
+          <div class="story-work">
+            <i class="bi bi-briefcase-fill"></i>Now working in {{ story.work_location }}
+          </div>
+          {% endif %}
+          <blockquote class="story-quote">{{ story.quote }}</blockquote>
+          <div class="story-prog">
+            <div class="story-prog-name">{{ story.course_name }}</div>
+            <div class="story-prog-inst mt-1"><i class="bi bi-building me-1"></i>{{ story.institution }}</div>
+            <span class="story-pathway" style="background:{{ story.avatar_bg }};color:{{ story.avatar_color }};">
+              <i class="bi bi-mortarboard-fill"></i>{{ story.get_pathway_display }}{% if story.year %} · {{ story.year }}{% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-4 small" style="flex:1 1 100%;grid-column:1/-1;color:var(--text-3);">No success stories yet. Add them in the admin.</div>
+      {% endfor %}
+    </div>
+    <div class="story-nav" id="storyNav">
+      <button type="button" class="story-arrow" id="storyPrev" aria-label="Previous story"><i class="bi bi-chevron-left"></i></button>
+      <div class="story-dots" id="storyDots"></div>
+      <button type="button" class="story-arrow" id="storyNext" aria-label="Next story"><i class="bi bi-chevron-right"></i></button>
+    </div>
+    </div>
+  </div>
+</section>
+
+
+
+<!-- ── LATEST ARTICLES ── -->
+{% if recent_articles %}
+<section class="hm-section" style="border-top:1px solid var(--border);">
+  <div class="container">
+    <div class="d-flex align-items-end justify-content-between mb-4 flex-wrap gap-2 reveal">
+      <div>
+        <span class="section-eyebrow" style="color:var(--primary);background:rgba(37,99,235,0.08);">
+          <i class="fas fa-newspaper me-1"></i>Resources
+        </span>
+        <h2 class="section-header mt-2">Latest Guides &amp; Updates</h2>
+        <p class="section-sub mb-0">Tips, news and insights for Kenyan KCSE students</p>
+      </div>
+      <a href="{% url 'resources:article_list' %}" class="btn btn-outline-primary btn-sm rounded-pill px-4" style="font-size:.82rem;white-space:nowrap;">
+        View all articles <i class="fas fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="art-grid">
+      {% for article in recent_articles %}
+      <a href="{% url 'resources:article_detail' article.slug %}" class="art-card reveal{% if forloop.first %} art-card--lead{% endif %}">
+        <div class="art-media">
+          {% if article.thumbnail %}
+          <img src="{{ article.thumbnail.url }}" alt="{{ article.title }}" loading="lazy">
+          {% else %}
+          <div class="art-ph"><i class="fas fa-file-alt"></i></div>
+          {% endif %}
+          {% if article.featured %}<span class="art-flag"><i class="fas fa-star"></i> Featured</span>{% endif %}
+        </div>
+        <div class="art-body">
+          <div class="art-meta"><i class="fas fa-clock"></i> {{ article.reading_time }} min read <span>·</span> {{ article.created_at|date:"d M Y" }}</div>
+          <h3 class="art-title">{{ article.title }}</h3>
+          {% if article.excerpt %}<p class="art-excerpt">{{ article.excerpt }}</p>{% endif %}
+          <span class="art-more">Read article <i class="fas fa-arrow-right"></i></span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+
+<!-- ── PARTNER INSTITUTIONS ── -->
+{% if featured_promos or scholarship_alerts %}
+<section class="hm-section" style="border-top:1px solid var(--border);">
+  <div class="container">
+
+    {% if featured_promos %}
+    <div class="d-flex align-items-end justify-content-between mb-4 flex-wrap gap-2 reveal">
+      <div>
+        <p class="text-uppercase fw-bold mb-1" style="font-size:0.72rem;letter-spacing:0.1em;color:#b45309;">
+          <i class="fas fa-handshake me-1"></i>Partner Institutions
+        </p>
+        <h2 class="fw-bold mb-0" style="font-size:1.4rem;color:var(--text);">Institutions Featured on CareerNext</h2>
+      </div>
+      <a href="{% url 'institutions:institution_types_list' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3" style="font-size:0.8rem;">
+        Browse all <i class="fas fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="row g-3 mb-5">
+      {% for promo in featured_promos %}
+      {% with inst=promo.institution %}
+      <div class="col-sm-6 col-lg-3 reveal">
+        <a href="{% url 'institutions:institution_detail' inst.institution_type.slug inst.slug %}"
+           class="d-flex flex-column h-100 text-decoration-none rounded-4 overflow-hidden hv-lift hv-lift-amber"
+           style="background:var(--surface);border:1.5px solid var(--border);box-shadow:var(--shadow-sm);transition:box-shadow 0.2s,transform 0.2s,border-color 0.2s;">
+          <div style="height:4px;background:#d97706;"></div>
+          <div class="hm-card-pad d-flex flex-column flex-grow-1">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              {% if inst.logo %}
+              <img src="{{ inst.logo.url }}" width="46" height="46" class="rounded-circle flex-shrink-0"
+                   style="object-fit:contain;border:1px solid var(--border);" alt="{{ inst.name }}" loading="lazy">
+              {% else %}
+              <div class="rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center"
+                   style="width:46px;height:46px;background:#fef3c7;color:#b45309;">
+                <i class="fas fa-university"></i>
+              </div>
+              {% endif %}
+              <div style="min-width:0;">
+                <div class="fw-bold" style="font-size:0.88rem;line-height:1.25;color:var(--text);">{{ inst.name }}</div>
+                {% if inst.location %}
+                <div style="font-size:0.7rem;color:var(--text-3);margin-top:2px;"><i class="fas fa-map-marker-alt me-1"></i>{{ inst.location }}</div>
+                {% endif %}
+              </div>
+            </div>
+            {% if promo.tagline %}
+            <p class="mb-3 flex-grow-1" style="font-size:0.8rem;color:var(--text-2);line-height:1.5;">{{ promo.tagline }}</p>
+            {% endif %}
+            {% with top=inst.offerings.all|slice:":3" %}
+            {% if top %}
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              {% for off in top %}
+              <span style="font-size:0.7rem;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);">
+                {{ off.course.name|truncatewords:4 }}
+              </span>
+              {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+            <div class="d-flex align-items-center justify-content-between mt-auto pt-3" style="border-top:1px solid var(--border);">
+              <span style="font-size:0.72rem;color:var(--text-3);">{{ inst.institution_type.name }}</span>
+              <span style="font-size:0.78rem;font-weight:700;color:#b45309;">View details <i class="fas fa-arrow-right ms-1"></i></span>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if scholarship_alerts %}
+    <div class="d-flex align-items-end justify-content-between mb-4 flex-wrap gap-2 reveal">
+      <div>
+        <p class="text-uppercase fw-bold mb-1" style="font-size:0.72rem;letter-spacing:0.1em;color:var(--purple);">
+          <i class="fas fa-award me-1"></i>Scholarships &amp; Bursaries
+        </p>
+        <h2 class="fw-bold mb-0" style="font-size:1.4rem;color:var(--text);">Funding Opportunities</h2>
+        <p style="font-size:0.85rem;color:var(--text-2);margin-top:4px;">Scholarships and bursaries offered by institutions on CareerNext</p>
+      </div>
+    </div>
+    <div class="row g-3">
+      {% for promo in scholarship_alerts %}
+      {% with inst=promo.institution %}
+      <div class="col-md-6 reveal">
+        <a href="{% url 'institutions:institution_detail' inst.institution_type.slug inst.slug %}"
+           class="d-flex gap-4 align-items-start p-4 rounded-4 text-decoration-none h-100 hv-lift hv-lift-violet"
+           style="background:var(--surface);border:1.5px solid var(--border);box-shadow:var(--shadow-sm);transition:box-shadow 0.2s,transform 0.2s,border-color 0.2s;">
+          {% if inst.logo %}
+          <img src="{{ inst.logo.url }}" width="50" height="50" class="rounded-circle flex-shrink-0"
+               style="object-fit:contain;border:1px solid var(--border);" alt="{{ inst.name }}" loading="lazy">
+          {% else %}
+          <div class="rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center"
+               style="width:50px;height:50px;background:#ede9fe;color:var(--purple);">
+            <i class="fas fa-university"></i>
+          </div>
+          {% endif %}
+          <div style="min-width:0;">
+            <div class="fw-bold" style="font-size:0.92rem;line-height:1.3;color:var(--text);">{{ promo.scholarship_title|default:inst.name }}</div>
+            <div style="font-size:0.75rem;color:var(--text-3);margin-top:2px;">Offered by {{ inst.name }}</div>
+            {% if promo.scholarship_description %}
+            <p class="mt-2 mb-0" style="font-size:0.8rem;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{{ promo.scholarship_description }}</p>
+            {% endif %}
+            <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+              {% if promo.scholarship_amount %}
+              <span style="font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:6px;background:#ede9fe;color:var(--purple);">
+                <i class="fas fa-tag me-1" style="font-size:0.6rem;"></i>{{ promo.scholarship_amount }}
+              </span>
+              {% endif %}
+              {% if promo.scholarship_deadline %}
+              <span style="font-size:0.72rem;font-weight:600;color:{% if promo.scholarship_deadline_soon %}var(--danger){% else %}var(--text-3){% endif %};">
+                <i class="fas fa-calendar me-1"></i>Closes {{ promo.scholarship_deadline|date:"d M Y" }}
+                {% if promo.scholarship_deadline_soon %}
+                <span style="font-size:0.7rem;font-weight:800;padding:1px 6px;border-radius:4px;background:#fee2e2;color:var(--danger);margin-left:4px;">Closing soon</span>
+                {% endif %}
+              </span>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+{% endif %}
+
+
+<!-- ── CTA ── -->
+{% if not user.is_authenticated %}
+<section class="hm-section">
+  <div class="container">
+    <div class="hm-final reveal">
+      <h2>Ready to see your matches?</h2>
+      <p>Enter your KCSE results once and let CareerNext show you every course you qualify for.</p>
+      <div class="hm-cta">
+        <a href="{% url 'accounts:register' %}" class="btn btn-main"><i class="fas fa-user-plus"></i>Create Account</a>
+        <a href="{% url 'career:home' %}" class="btn btn-ghost"><i class="fas fa-bullseye"></i>Find My Courses</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var box = document.getElementById('storyTrack');
+  if (!box || box.children.length < 2) { var n = document.getElementById('storyNav'); if (n) n.hidden = true; return; }
+  var cards = Array.prototype.slice.call(box.children), dotsEl = document.getElementById('storyDots');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var paused = false, resume, idx = 0;
+  var dots = cards.map(function (_, i) {
+    var d = document.createElement('button'); d.type = 'button'; d.className = 'story-dot'; d.setAttribute('aria-label', 'Story ' + (i + 1));
+    d.addEventListener('click', function () { go(i); pause(); }); dotsEl.appendChild(d); return d;
+  });
+  function go(i) {
+    idx = (i + cards.length) % cards.length;
+    box.scrollTo({ left: cards[idx].offsetLeft - cards[0].offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+  }
+  function sync() {
+    var cur = 0, best = 1e9;
+    cards.forEach(function (c, i) { var d = Math.abs(c.offsetLeft - cards[0].offsetLeft - box.scrollLeft); if (d < best) { best = d; cur = i; } });
+    idx = cur; dots.forEach(function (d, i) { d.classList.toggle('active', i === cur); });
+  }
+  function pause() { paused = true; clearTimeout(resume); resume = setTimeout(function () { paused = false; }, 7000); }
+  box.addEventListener('scroll', sync, { passive: true });
+  ['mouseenter', 'touchstart', 'focusin'].forEach(function (ev) { box.addEventListener(ev, pause, { passive: true }); });
+  box.addEventListener('mouseleave', function () { clearTimeout(resume); resume = setTimeout(function () { paused = false; }, 1500); });
+  document.getElementById('storyPrev').addEventListener('click', function () { go(idx - 1); pause(); });
+  document.getElementById('storyNext').addEventListener('click', function () { go(idx + 1); pause(); });
+  sync();
+  if (reduce) return;
+  setInterval(function () {
+    if (paused || document.hidden) return;
+    var atEnd = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4;
+    go(atEnd ? 0 : idx + 1);
+  }, 4000);
+})();
+</script>
+{% endblock %}

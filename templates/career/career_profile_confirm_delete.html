@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Delete Career Profile | CareerNext{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <h1><i class="fas fa-trash me-2"></i>Delete Career Profile</h1>
+  </div>
+</div>
+<div class="container pb-5" style="max-width:600px;">
+  <div class="card p-4">
+    <p>Are you sure you want to delete <strong>{{ profile.title }}</strong>?</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger"><i class="fas fa-trash me-1"></i>Delete</button>
+        <a href="{% url 'career:career_profile_manage' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

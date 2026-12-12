@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Scan KCSE Certificate: Auto-Calculate Cluster Points | CareerNext{% endblock %}
+
+{% block content %}
+
+
+<style>
+.upload-zone {
+    border: 2.5px dashed #94a3b8;
+    border-radius: 1.2rem;
+    background: #f8fafc;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: pointer;
+    padding: 3rem 2rem;
+    text-align: center;
+}
+.upload-zone:hover, .upload-zone.dragover {
+    border-color: #0891b2;
+    background: #ecfeff;
+}
+.upload-zone input[type="file"] { display: none; }
+#preview-img {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 0.75rem;
+    border: 2px solid #e2e8f0;
+    display: none;
+    margin: 1rem auto 0;
+}
+
+/* Dark mode: page-local light palette mapped to One UI tokens */
+body.dark .upload-zone { background: var(--surface-2); }
+body.dark .upload-zone:hover, body.dark .upload-zone.dragover { background: rgba(92,157,255,0.14); }
+body.dark #preview-img { border-color: var(--border); }
+</style>
+
+<div class="container py-4" style="max-width:700px;">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'career:home' %}" class="text-decoration-none">Career Guidance</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'career:degree_entry' %}" class="text-decoration-none">Degree</a></li>
+            <li class="breadcrumb-item active">Import from Slip</li>
+        </ol>
+    </nav>
+
+    <!-- Active OCR banner -->
+    <div class="alert d-flex align-items-center gap-3 mb-4"
+         style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;">
+        <i class="bi bi-stars" style="color:#16a34a;font-size:1.4rem;flex-shrink:0;"></i>
+        <div>
+            <strong>AI-Powered Cluster Points Scan</strong><br>
+            <span class="small text-muted">
+                Upload a photo or PDF of your <strong>KUCCPS cluster points document</strong>;
+                our AI reads the cluster numbers and scores automatically and takes you straight to your results.
+            </span>
+        </div>
+    </div>
+
+    <!-- What to upload info -->
+    <div class="p-3 rounded-3 mb-4" style="background:#f0fdf4;border:1.5px solid #86efac;">
+        <div class="fw-bold mb-1" style="color:#15803d;font-size:0.9rem;">
+            <i class="bi bi-bar-chart-fill me-1"></i>What to upload
+        </div>
+        <p class="text-muted small mb-0">
+            Your KUCCPS cluster points printout, the one that shows cluster numbers (1–18) with point scores like
+            <em>Cluster 1: 42.5, Cluster 4: 38.2</em>. Take a clear, well-lit photo or scan the full page.
+        </p>
+    </div>
+
+    <div class="card shadow-sm border-0" style="border-radius:1rem;">
+        <div class="card-body p-4 p-md-5">
+
+            <h1 class="h4 fw-bold mb-1">Upload Cluster Points Document</h1>
+            <p class="text-muted small mb-4">Accepted formats: JPG, PNG, PDF &mdash; max 10 MB</p>
+
+            <form method="post" enctype="multipart/form-data" id="uploadForm">
+                {% csrf_token %}
+
+                <!-- Drop zone -->
+                <label class="upload-zone d-block" id="dropZone" for="slipInput">
+                    <i class="bi bi-cloud-upload" style="font-size:2.8rem;color:#0891b2;"></i>
+                    <p class="fw-semibold mt-3 mb-1" style="color:#0f172a;">Drag & drop your slip here</p>
+                    <p class="text-muted small mb-3">or click to browse files</p>
+                    <span class="badge" style="background:#ecfeff;color:#0891b2;font-size:0.78rem;padding:6px 14px;">
+                        Select File
+                    </span>
+                    <input type="file" id="slipInput" name="slip_image"
+                           accept="image/*,.pdf" onchange="previewFile(this)">
+                </label>
+
+                <!-- Preview -->
+                <img id="preview-img" alt="Slip preview">
+                <p id="file-name" class="text-center text-muted small mt-2"></p>
+
+                <!-- Loading overlay (shown on submit) -->
+                <div id="loadingMsg" class="text-center py-3 d-none">
+                    <div class="spinner-border text-info mb-2" role="status"></div>
+                    <p class="text-muted small mb-0">Scanning cluster points with AI, this takes a few seconds…</p>
+                </div>
+
+                <!-- Submit -->
+                <div class="d-flex gap-3 flex-wrap mt-4" id="submitRow">
+                    <button type="submit" id="submitBtn" class="btn btn-lg px-5 fw-bold text-white"
+                            style="background:#0891b2;border-radius:10px;border:none;">
+                        <i class="bi bi-stars me-2"></i>Scan Document
+                    </button>
+                    <a href="{% url 'career:degree_entry' %}" class="btn btn-outline-secondary btn-lg" style="border-radius:10px;">
+                        Back
+                    </a>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Alternative path -->
+    <div class="text-center mt-4">
+        <span class="text-muted small">
+            Already have your cluster points?
+            <a href="{% url 'career:degree_manual' %}" class="fw-semibold text-decoration-none" style="color:#059669;">
+                Enter them manually &rarr;
+            </a>
+        </span>
+    </div>
+
+</div>
+
+{% block extra_js %}
+<script>
+function previewFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    document.getElementById('file-name').textContent = file.name + ' (' + (file.size / 1024).toFixed(0) + ' KB)';
+    if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            const img = document.getElementById('preview-img');
+            img.src = e.target.result;
+            img.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+document.getElementById('uploadForm').addEventListener('submit', function () {
+    const file = document.getElementById('slipInput').files[0];
+    if (!file) return;
+    document.getElementById('submitRow').classList.add('d-none');
+    document.getElementById('loadingMsg').classList.remove('d-none');
+});
+
+const zone = document.getElementById('dropZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        document.getElementById('slipInput').files = dt.files;
+        previewFile(document.getElementById('slipInput'));
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

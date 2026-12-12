@@ -1,0 +1,868 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+{% block title %}{{ seo.title }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ seo.description }}">{% endblock %}
+{% block og_meta %}
+<meta property="og:title" content="{{ seo.title }}">
+<meta property="og:description" content="{{ seo.description }}">
+{% endblock %}
+{% block twitter_meta %}
+<meta name="twitter:title" content="{{ seo.title }}">
+<meta name="twitter:description" content="{{ seo.description }}">
+{% endblock %}
+
+{% block extra_schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "{{ course.name|escapejs }}",
+  "description": "{{ course.description|default:seo.description|escapejs|truncatechars:300 }}",
+  "provider": {
+    "@type": "Organization",
+    "name": "CareerNext",
+    "url": "https://www.careernext.co.ke"
+  },
+  "educationalLevel": "{{ course.course_type.name|escapejs }}",
+  "inLanguage": "en",
+  "availableChannel": {
+    "@type": "ServiceChannel",
+    "serviceUrl": "{{ request.build_absolute_uri }}"
+  },
+  "educationalCredentialAwarded": "{{ course.course_type.name|escapejs }}"{% if course.minimum_mean_grade %},
+  "coursePrerequisites": "Minimum KCSE mean grade: {{ course.minimum_mean_grade|escapejs }}"{% endif %}
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Courses", "item": "https://www.careernext.co.ke/courses/"},
+    {"@type": "ListItem", "position": 2, "name": "{{ course.course_type.name|escapejs }}", "item": "https://www.careernext.co.ke/courses/{{ course.course_type.slug }}/"}{% if course.category %},
+    {"@type": "ListItem", "position": 3, "name": "{{ course.category.name|escapejs }}", "item": "https://www.careernext.co.ke/courses/{{ course.course_type.slug }}/{{ course.category.slug }}/"},
+    {"@type": "ListItem", "position": 4, "name": "{{ course.name|escapejs }}", "item": "{{ request.build_absolute_uri }}"}{% else %},
+    {"@type": "ListItem", "position": 3, "name": "{{ course.name|escapejs }}", "item": "{{ request.build_absolute_uri }}"}{% endif %}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.trend-tab {
+  background: #f1f5f9; border: 1.5px solid #e2e8f0; border-radius: 8px;
+  padding: .3rem .9rem; font-size: .78rem; font-weight: 600; color: #64748b;
+  cursor: pointer; transition: all .18s;
+}
+.trend-tab.active {
+  background: #1e3a8a; border-color: #1e3a8a; color: #fff;
+}
+/* ── Programme variations ── */
+.pv-card { --pv-accent: var(--primary); }
+.pv-head { display: flex; gap: .85rem; align-items: center; }
+.pv-head-icon {
+  width: 42px; height: 42px; border-radius: var(--radius); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary);
+}
+.pv-summary { font-size: .8rem; color: var(--text-2); font-weight: 500; }
+.pv-intro { font-size: .83rem; color: var(--text-2); margin: .85rem 0 1.1rem; }
+.pv-section + .pv-section { margin-top: 1.4rem; }
+.pv-related { --pv-accent: var(--purple); }
+.pv-label {
+  display: flex; align-items: center; gap: .35rem;
+  font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--pv-accent); margin-bottom: .6rem;
+}
+.pv-count {
+  font-size: 0.7rem; padding: .05rem .45rem; border-radius: 999px; letter-spacing: 0;
+  background: color-mix(in srgb, var(--pv-accent) 12%, transparent);
+}
+.pv-item {
+  border: 1px solid var(--border-soft); border-left: 3px solid var(--pv-accent);
+  border-radius: var(--radius-sm); padding: .75rem .9rem; margin-bottom: .6rem;
+  background: var(--surface); transition: box-shadow .18s, border-color .18s;
+}
+.pv-item:hover { box-shadow: var(--shadow-xs); border-color: var(--border); border-left-color: var(--pv-accent); }
+.pv-item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+.pv-name { font-weight: 700; font-size: .9rem; color: var(--text); text-decoration: none; line-height: 1.35; }
+.pv-name:hover { color: var(--primary); }
+.pv-sub { font-size: .75rem; color: var(--text-3); margin-top: .15rem; }
+.pv-view {
+  font-size: .75rem; font-weight: 700; color: var(--primary); text-decoration: none;
+  white-space: nowrap; padding: .25rem .6rem; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.pv-view:hover { background: var(--primary); color: #fff; }
+.pv-insts {
+  list-style: none; padding: 0; margin: .65rem 0 0;
+  display: grid; grid-template-columns: 1fr; gap: .35rem;
+}
+@media (min-width: 768px) { .pv-insts { grid-template-columns: 1fr 1fr; } }
+.pv-inst {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  padding: .4rem .6rem; border-radius: var(--radius-sm); background: var(--surface-2); min-width: 0;
+}
+.pv-inst-main { min-width: 0; }
+.pv-inst a {
+  display: block; font-size: .82rem; font-weight: 600; color: var(--text); text-decoration: none; line-height: 1.3;
+}
+.pv-inst a:hover { color: var(--primary); }
+.pv-inst-main small { display: block; font-size: .7rem; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-cut small { font-weight: 600; opacity: .75; }
+.pv-cut {
+  flex-shrink: 0; white-space: nowrap; font-size: .72rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary);
+}
+.pv-empty { font-size: .8rem; color: var(--text-3); margin: .5rem 0 0; }
+
+/* Dark mode: page-local light palette mapped to One UI tokens */
+body.dark .trend-tab { background: var(--surface-2); border-color: transparent; color: var(--text-2); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-2">
+      <ol class="breadcrumb mb-0" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{% url 'courses:course_types_list' %}" class="text-white-50">Courses</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'courses:course_type_detail' type_slug=course.course_type.slug %}" class="text-white-50">{{ course.course_type.name }}</a></li>
+        {% if course.category %}
+        <li class="breadcrumb-item"><a href="{% url 'courses:course_category_detail' type_slug=course.category.course_type.slug category_slug=course.category.slug %}" class="text-white-50">{{ course.category.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active text-white">{{ course.name }}</li>
+      </ol>
+    </nav>
+    <h1 class="mb-1"><i class="fas fa-graduation-cap me-2"></i>{{ course.name }}</h1>
+    <p class="mb-0 opacity-75">{{ course.course_type.name }}{% if course.category %} &middot; {{ course.category.name }}{% endif %}{% if course.cluster %} &middot; {{ course.cluster.name }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="container pb-5">
+  {% if request.user.is_staff %}
+  <div class="mb-3">
+    <a href="{% url 'admin:courses_course_change' course.id %}" class="btn btn-sm btn-outline-secondary">
+      <i class="fas fa-edit me-1"></i>Edit in Admin
+    </a>
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+
+    <!-- ── Main column ── -->
+    <div class="col-lg-8">
+
+      {% if course.description %}
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-info-circle me-2 text-primary"></i>About this Course</h5>
+        <p class="text-muted mb-0">{{ course.description }}</p>
+      </div>
+      {% endif %}
+
+      {% if course.course_type.name == 'KMTC' or course.course_type.name == 'TTC' %}
+
+      {% with is_ttc=course.course_type.name|stringformat:"s" %}
+      {% with accent_color=course.course_type.color_code|default:"#dc2626" %}
+
+      <!-- KMTC/TTC: Minimum Mean Grade -->
+      {% if course.minimum_mean_grade %}
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3">
+          <i class="fas fa-graduation-cap me-2" style="color:{{ accent_color }};"></i>Minimum Mean Grade
+        </h5>
+        <p class="mb-0">
+          <span class="badge fs-5 px-4 py-2" style="background:{{ accent_color }}; color:#fff; border-radius:0.5rem;">
+            {{ course.minimum_mean_grade }}
+          </span>
+          <span class="text-muted ms-3" style="font-size:0.88rem;">
+            KCSE overall mean grade required for admission.
+            {% if course.course_type.name == 'TTC' %}Placement is by Teachers Service Commission (TSC) via KUCCPS.{% endif %}
+          </span>
+        </p>
+      </div>
+      {% endif %}
+
+      <!-- KMTC/TTC: Subject Requirements -->
+      {% if course.subject_requirements %}
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3">
+          <i class="fas fa-list-check me-2" style="color:{{ accent_color }};"></i>Subject Requirements
+        </h5>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width:3rem;">#</th>
+                <th>Subject(s)</th>
+                <th class="text-center" style="width:7rem;">Min Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for req in course.subject_requirements %}
+              <tr>
+                <td class="text-muted fw-semibold">{{ req.slot }}</td>
+                <td>{{ req.subjects_str }}</td>
+                <td class="text-center">
+                  <span class="badge rounded-pill px-3" style="background:#fef2f2; color:{{ accent_color }}; border:1px solid #fca5a5; font-size:0.85rem;">
+                    {{ req.min_grade }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted mt-2 mb-0" style="font-size:0.8rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          Where multiple subjects are listed (e.g. ENG/KIS), any one of them satisfies that slot.
+        </p>
+      </div>
+      {% endif %}
+
+      <!-- KMTC/TTC: Institutions -->
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3">
+          <i class="fas fa-{% if course.course_type.name == 'TTC' %}chalkboard-teacher{% else %}hospital{% endif %} me-2" style="color:{{ accent_color }};"></i>
+          {% if course.course_type.name == 'TTC' %}TTCs Offering This Programme{% else %}Campuses Offering This Programme{% endif %}
+        </h5>
+        {% if offerings %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>{% if course.course_type.name == 'TTC' %}College{% else %}Campus{% endif %}</th>
+                <th>Location</th>
+                <th class="text-center">Programme Code</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for offering in offerings %}
+              <tr>
+                <td class="fw-semibold">
+                  <a href="{% url 'institutions:institution_detail' type_slug=offering.institution.institution_type.slug institution_slug=offering.institution.slug %}"
+                     class="text-dark text-decoration-none link-hover-primary">{{ offering.institution.name }}</a>
+                </td>
+                <td class="text-muted" style="font-size:0.85rem;">
+                  {% if offering.institution.location %}
+                  <i class="fas fa-map-marker-alt me-1 opacity-50"></i>{{ offering.institution.location }}
+                  {% else %}—{% endif %}
+                </td>
+                <td class="text-center">
+                  {% if offering.programme_code %}
+                  <code style="font-size:0.85rem;">{{ offering.programme_code }}</code>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="fas fa-database fa-2x mb-2 d-block opacity-50"></i>
+          No institution data available yet.
+        </div>
+        {% endif %}
+      </div>
+
+      {% endwith %}
+      {% endwith %}
+
+      {% elif "TVET" in course.course_type.name %}
+
+      <!-- TVET: Minimum Mean Grade -->
+      {% if course.minimum_mean_grade %}
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-graduation-cap me-2" style="color:#059669;"></i>Minimum Mean Grade</h5>
+        <p class="mb-0">
+          <span class="badge fs-5 px-4 py-2" style="background:#059669; color:#fff; border-radius:0.5rem;">
+            {{ course.minimum_mean_grade }}
+          </span>
+          <span class="text-muted ms-3" style="font-size:0.88rem;">KCSE overall mean grade required for admission.</span>
+        </p>
+      </div>
+      {% endif %}
+
+      <!-- TVET: Subject Requirements -->
+      {% if course.subject_requirements %}
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-list-check me-2" style="color:#059669;"></i>Subject Requirements</h5>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width:3rem;">#</th>
+                <th>Subject(s)</th>
+                <th class="text-center" style="width:7rem;">Min Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for req in course.subject_requirements %}
+              <tr>
+                <td class="text-muted fw-semibold">{{ req.slot }}</td>
+                <td>{{ req.subjects_str }}</td>
+                <td class="text-center">
+                  <span class="badge rounded-pill px-3" style="background:#ecfdf5; color:#059669; border:1px solid #6ee7b7; font-size:0.85rem;">
+                    {{ req.min_grade }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted mt-2 mb-0" style="font-size:0.8rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          Where multiple subjects are listed (e.g. ENG/KIS), any one of them satisfies that slot.
+        </p>
+      </div>
+      {% endif %}
+
+      <!-- TVET: Institutions offering this programme -->
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-tools me-2" style="color:#059669;"></i>TVET Institutions Offering This Programme</h5>
+        {% if offerings %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Institution</th>
+                <th>Location</th>
+                <th class="text-center">Code</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for offering in offerings %}
+              <tr>
+                <td>
+                  <a href="{% url 'institutions:institution_detail' type_slug=offering.institution.institution_type.slug institution_slug=offering.institution.slug %}"
+                     class="fw-semibold text-decoration-none">
+                    {{ offering.institution.name }}
+                  </a>
+                  {% if offering.institution.abbreviation %}
+                  <span class="badge ms-1" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:0.72rem;">
+                    {{ offering.institution.abbreviation }}
+                  </span>
+                  {% endif %}
+                </td>
+                <td class="text-muted" style="font-size:0.85rem;">
+                  {% if offering.institution.location %}
+                  <i class="fas fa-map-marker-alt me-1" style="color:#6b7280;"></i>{{ offering.institution.location }}
+                  {% else %}—{% endif %}
+                </td>
+                <td class="text-center">
+                  {% if offering.programme_code %}
+                  <code style="font-size:0.82rem;">{{ offering.programme_code }}</code>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="fas fa-database fa-2x mb-2 d-block opacity-50"></i>
+          No institution data available yet.
+        </div>
+        {% endif %}
+      </div>
+
+      {% else %}
+
+      <!-- University/Degree: Cutoff Trend Chart -->
+      {% if chart_json %}
+      <div class="card p-4 mb-4" id="cutoffTrendCard">
+        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+          <h5 class="fw-bold mb-0"><i class="fas fa-chart-line me-2" style="color:#1e3a8a;"></i>Cutoff Points Trend</h5>
+          <div class="d-flex gap-2">
+            <button class="trend-tab active" data-view="chart">Chart</button>
+            <button class="trend-tab" data-view="table">Table</button>
+          </div>
+        </div>
+
+        <!-- Chart view -->
+        <div id="trendChartView">
+          <div id="trendPickWrap" class="mb-2" style="display:none;">
+            <label for="trendPick" class="form-label small text-muted mb-1">Add another institution</label>
+            <select id="trendPick" class="form-select form-select-sm" style="max-width:360px;">
+              <option value="">Choose an institution</option>
+            </select>
+          </div>
+          <div style="position:relative; height:280px;">
+            <canvas id="cutoffTrendChart" role="img" aria-label="Line chart of cluster cut-off points per year for each institution offering this course"></canvas>
+          </div>
+          <p class="text-muted mt-2 mb-0" style="font-size:0.78rem;">
+            <i class="fas fa-info-circle me-1"></i>
+            Cluster cut-off points per institution. Source: KUCCPS placement data.
+          </p>
+        </div>
+
+        <!-- Table view (hidden by default) -->
+        <div id="trendTableView" style="display:none;">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Institution</th>
+                  {% for year in trend_years %}<th class="text-center">{{ year }}</th>{% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for offering, values in trend_rows %}
+                <tr>
+                  <td>
+                    <a href="{% url 'institutions:institution_detail' type_slug=offering.institution.institution_type.slug institution_slug=offering.institution.slug %}"
+                       class="fw-semibold text-dark text-decoration-none">{{ offering.institution.name }}</a>
+                    <small class="text-muted d-block">{{ offering.institution.institution_type }}</small>
+                  </td>
+                  {% for val in values %}
+                  <td class="text-center">
+                    {% if val %}
+                    <span class="badge rounded-pill fw-semibold"
+                          style="background:{% if val >= 35 %}#dcfce7;color:#16a34a{% elif val >= 25 %}#fef9c3;color:#ca8a04{% else %}#fee2e2;color:#dc2626{% endif %};font-size:0.8rem;padding:4px 10px;border:1px solid currentColor;">
+                      {{ val }}
+                    </span>
+                    {% else %}
+                    <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-muted mt-2 mb-0" style="font-size:0.78rem;">
+            <i class="fas fa-info-circle me-1"></i>
+            Cluster cut-off points (max 48). Source: KUCCPS placement data.
+          </p>
+        </div>
+      </div>
+      {% elif offerings %}
+      <!-- No multi-year data yet — show simple table -->
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-chart-bar me-2 text-success"></i>Cut-off Points by Institution</h5>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Institution</th>
+                <th class="text-center">{{ LATEST_CUTOFF_YEAR }} Cutoff</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for offering in offerings %}
+              {% with lc=offering.latest_cutoff %}
+              <tr>
+                <td>
+                  <a href="{% url 'institutions:institution_detail' type_slug=offering.institution.institution_type.slug institution_slug=offering.institution.slug %}"
+                     class="fw-semibold text-dark text-decoration-none">{{ offering.institution.name }}</a>
+                  <small class="text-muted d-block">{{ offering.institution.institution_type }}</small>
+                </td>
+                <td class="text-center">
+                  {% if lc is not None %}
+                  <span class="badge rounded-pill fw-semibold"
+                        style="background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;font-size:0.82rem;padding:5px 12px;">
+                    {{ lc }}
+                  </span>
+                  {% else %}
+                  <span class="text-muted">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endwith %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% else %}
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-chart-bar me-2 text-success"></i>Cut-off Points by Institution</h5>
+        <div class="text-center py-4 text-muted">
+          <i class="fas fa-database fa-2x mb-2 d-block opacity-50"></i>
+          No cut-off data available yet.
+        </div>
+      </div>
+      {% endif %}
+
+      {% endif %}
+
+      <!-- Programme variations: same programme under other names + related programmes -->
+      {% if variations.same or variations.related %}
+      <div class="card p-4 mb-4 pv-card" id="variations">
+        <div class="pv-head">
+          <span class="pv-head-icon"><i class="fas fa-code-branch"></i></span>
+          <div>
+            <h5 class="fw-bold mb-1">Variations of {{ variations.title }}</h5>
+            <p class="pv-summary mb-0">
+              {% if variations.same %}{{ variations.same|length }} other name{{ variations.same|length|pluralize }}{% endif %}{% if variations.same and variations.related %} &middot; {% endif %}{% if variations.related %}{{ variations.related|length }} related programme{{ variations.related|length|pluralize }}{% endif %}
+              &middot; {{ variations.n_institutions }} institution{{ variations.n_institutions|pluralize }}
+            </p>
+          </div>
+        </div>
+        <p class="pv-intro">KUCCPS lists programmes under slightly different names at different institutions. Here are all of them, with where each is offered.</p>
+
+        {% if variations.same %}
+        <div class="pv-section pv-same">
+          <div class="pv-label"><i class="fas fa-equals me-1"></i>Same programme, different name <span class="pv-count">{{ variations.same|length }}</span></div>
+          {% for v in variations.same %}{% include 'courses/_variation_item.html' %}{% endfor %}
+        </div>
+        {% endif %}
+        {% if variations.related %}
+        <div class="pv-section pv-related">
+          <div class="pv-label"><i class="fas fa-link me-1"></i>Related programmes <span class="pv-count">{{ variations.related|length }}</span></div>
+          {% for v in variations.related %}{% include 'courses/_variation_item.html' %}{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Core Subjects -->
+      {% if course.core_subjects.all %}
+      <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-book me-2 text-primary"></i>Required Core Subjects</h5>
+        <div class="d-flex flex-wrap gap-2">
+          {% for subject in course.core_subjects.all %}
+          <span class="badge rounded-pill px-3 py-2" style="background:#eff6ff; color:var(--primary); border:1px solid #bfdbfe; font-size:0.85rem;">
+            {{ subject.name }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div><!-- /col-lg-8 -->
+
+    <!-- ── Sidebar ── -->
+    <div class="col-lg-4">
+
+      <!-- Action buttons -->
+      {% if request.user.is_authenticated %}
+      <div class="card p-3 mb-4 border-0" style="background:#1e3a8a;">
+        <div class="d-flex flex-column gap-2">
+          <button id="shortlistBtn" data-course-id="{{ course.pk }}"
+                  class="btn fw-700 rounded-pill {% if is_shortlisted %}btn-warning{% else %}btn-light{% endif %}"
+                  style="font-size:0.85rem;">
+            <i class="fas fa-list-check me-1"></i>
+            <span id="shortlistLabel">{% if is_shortlisted %}In Shortlist{% else %}+ Add to Shortlist{% endif %}</span>
+          </button>
+          <form id="saveCourseForm" method="post" action="{% url 'accounts:toggle_save_course' course.pk %}">
+            {% csrf_token %}
+            <button id="saveCourseBtn" type="submit" class="btn btn-sm rounded-pill fw-700 w-100"
+                    style="background:rgba(255,255,255,0.15);color:#fff;border:1.5px solid rgba(255,255,255,0.3);font-size:0.8rem;">
+              <i class="far fa-bookmark me-1" id="saveIcon"></i><span id="saveLabel">Save Course</span>
+            </button>
+          </form>
+          <a href="{% url 'accounts:shortlist' %}" class="text-center"
+             style="color:rgba(255,255,255,0.6);font-size:0.72rem;">
+            View My Shortlist ({{ shortlist_count }}/5)
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Quick info card -->
+      <div class="card p-4 mb-4">
+        <h6 class="fw-bold mb-3 text-muted text-uppercase" style="font-size:0.75rem; letter-spacing:0.05em;">Course Details</h6>
+        <ul class="list-unstyled mb-0">
+          <li class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-muted">Type</span>
+            <span class="fw-semibold">{{ course.course_type.name }}</span>
+          </li>
+          {% if course.category %}
+          <li class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-muted">Category</span>
+            <span class="fw-semibold">{{ course.category.name }}</span>
+          </li>
+          {% endif %}
+          {% if course.cluster %}
+          <li class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-muted">Cluster</span>
+            <span class="fw-semibold">{{ course.cluster.name }}</span>
+          </li>
+          {% endif %}
+          {% if course.minimum_mean_grade %}
+          <li class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-muted">Min. Mean Grade</span>
+            <span class="fw-semibold" style="color:#dc2626;">{{ course.minimum_mean_grade }}</span>
+          </li>
+          {% endif %}
+          <li class="d-flex justify-content-between py-2">
+            <span class="text-muted">{% if course.course_type.name == 'KMTC' %}Campuses{% elif course.course_type.name == 'TTC' %}Colleges{% elif "TVET" in course.course_type.name %}TVET Institutions{% else %}Institutions{% endif %}</span>
+            <span class="fw-semibold">{{ offerings|length }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Institutions list (not shown for TVET/KMTC — those use the main table) -->
+      {% if offerings and course.course_type.name != 'KMTC' and course.course_type.name != 'TTC' and "TVET" not in course.course_type.name %}
+      <div class="card p-4 mb-4">
+        <h6 class="fw-bold mb-3"><i class="fas fa-university me-2 text-primary"></i>Offered At</h6>
+        <ul class="list-unstyled mb-0">
+          {% for offering in offerings %}
+          <li class="py-2 {% if not forloop.last %}border-bottom{% endif %}">
+            <a href="{% url 'institutions:institution_detail' type_slug=offering.institution.institution_type.slug institution_slug=offering.institution.slug %}"
+               class="fw-semibold text-dark text-decoration-none" style="font-size:0.9rem;">{{ offering.institution.name }}</a>
+            {% with lc=offering.latest_cutoff %}
+            {% if lc is not None %}
+            <small class="text-muted">Latest cutoff ({{ LATEST_CUTOFF_YEAR }}): <strong>{{ lc }}</strong> pts</small>
+            {% elif offering.cutoff_points %}
+            <small class="text-muted">Latest cutoff ({{ LATEST_CUTOFF_YEAR }}): <strong>—</strong></small>
+            {% endif %}
+            {% endwith %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <!-- Job Market Intelligence -->
+      {% if job_market %}
+      <div class="card p-4 mb-4 border-0" style="background:#f0fdf4;border-left:4px solid #16a34a!important;border-left-style:solid!important;">
+        <h6 class="fw-bold mb-3" style="color:#166534;"><i class="fas fa-chart-line me-2"></i>Career Market Snapshot</h6>
+        <div class="fw-bold mb-1" style="font-size:0.95rem;color:#14532d;">{{ job_market.career_name }}</div>
+        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+          <span style="font-size:1rem;font-weight:700;color:#15803d;">{{ job_market.salary_display }}</span>
+          <span class="badge rounded-pill px-2 py-1 fw-semibold"
+                style="font-size:0.72rem;
+                       background:{% if job_market.demand == 'High' %}#dcfce7;color:#166534{% elif job_market.demand == 'Low' %}#f1f5f9;color:#64748b{% else %}#fef9c3;color:#854d0e{% endif %};">
+            {% if job_market.demand == 'High' %}<i class="fas fa-arrow-trend-up me-1"></i>{% endif %}
+            {{ job_market.demand }} Demand
+          </span>
+        </div>
+        {% if job_market.sectors_list %}
+        <div class="mt-1">
+          <span class="fw-semibold" style="font-size:0.75rem;color:#166534;text-transform:uppercase;letter-spacing:0.04em;">Top Hiring Sectors</span>
+          <div class="d-flex flex-wrap gap-1 mt-1">
+            {% for sector in job_market.sectors_list %}
+            <span style="font-size:0.72rem;font-weight:600;padding:3px 10px;border-radius:20px;background:#dcfce7;color:#166534;border:1px solid #86efac;">
+              {{ sector }}
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        <div class="mt-3 pt-2" style="border-top:1px solid #bbf7d0;font-size:0.7rem;color:#4ade80;">
+          <i class="fas fa-circle-info me-1"></i>
+          Source: <a href="{{ job_market.source_url }}" target="_blank" rel="noopener" style="color:#16a34a;text-decoration:none;">{{ job_market.source_name }}</a>
+          ({{ job_market.source_year }}). Figures are gross monthly pay; actual pay varies by employer, experience &amp; location.
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Mentors: students in this course (or a close variation) first, then experts -->
+      {% if student_mentors or expert_mentors or course.course_type.slug == 'degree' or course.course_type.slug == 'KMTC' %}
+        {% include 'courses/_mentor_guidance.html' %}
+      {% endif %}
+
+      <!-- PDF download -->
+      {% if course.pdf_file %}
+      <div class="card p-4">
+        <h6 class="fw-bold mb-3"><i class="fas fa-file-pdf me-2 text-danger"></i>Course Brochure</h6>
+        <a href="{{ course.pdf_file.url }}" target="_blank" class="btn btn-outline-danger w-100">
+          <i class="fas fa-download me-2"></i>Download PDF
+        </a>
+      </div>
+      {% endif %}
+
+    </div><!-- /col-lg-4 -->
+  </div><!-- /row -->
+
+  <!-- ── Reviews ── -->
+  {% include "partials/reviews_section.html" with target_type="course" review_url=request.path|add:"review/" %}
+
+</div>
+
+{% if chart_json %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function(){
+  var raw = {{ chart_json|js_json }};
+  // Validated categorical slots — light steps for the white card, dark steps
+  // for the navy card (body.dark). Same hues, same order.
+  var THEMES = {
+    light: { series: ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300'],
+             pick: '#0f172a', avg: '#94a3b8', ink: '#475569', grid: '#f1f5f9' },
+    dark:  { series: ['#3987e5','#d95926','#199e70','#c98500','#d55181','#008300'],
+             pick: '#f8fafc', avg: '#6b86a0', ink: '#9baec4', grid: '#2e4466' }
+  };
+  function theme(){ return THEMES[document.body.classList.contains('dark') ? 'dark' : 'light']; }
+  function styleDataset(ds){
+    var t = theme();
+    var c = ds.role === 'avg' ? t.avg : ds.role === 'pick' ? t.pick : t.series[ds.role];
+    ds.borderColor = ds.backgroundColor = c;
+    ds.pointBorderColor = c;
+    ds.borderWidth = ds.role === 'pick' ? 3 : 2;
+    ds.pointRadius = ds.role === 'avg' ? 3 : 4;
+    ds.pointHoverRadius = ds.pointRadius + 2;
+    ds.borderDash = ds.role === 'avg' ? [6, 4] : [];
+    ds.tension = 0;
+    return ds;
+  }
+  raw.datasets.forEach(styleDataset);
+  var ink = theme().ink, grid = theme().grid;
+
+  var ctx = document.getElementById('cutoffTrendChart');
+  var chart = null;
+  if (ctx && raw.datasets.length) {
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: raw.labels, datasets: raw.datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        spanGaps: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, color: ink, font: { size: 11 }, padding: 14 },
+          },
+          tooltip: {
+            itemSort: function(a, b){ return (b.parsed.y || 0) - (a.parsed.y || 0); },
+            callbacks: {
+              title: function(items){ return 'KCSE ' + items[0].label; },
+              label: function(c){
+                var v = c.parsed.y;
+                return ' ' + c.dataset.label + ': ' + (v == null ? '—' : v.toFixed(3) + ' pts');
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: ink, font: { size: 11 } } },
+          y: {
+            grace: '10%',
+            ticks: { color: ink, font: { size: 11 }, callback: function(v){ return v + ' pts'; } },
+            grid: { color: grid },
+            border: { display: false },
+          }
+        }
+      }
+    });
+  }
+
+  // Institutions beyond the top six — let the student plot the one they care about.
+  var pick = document.getElementById('trendPick');
+  if (chart && pick && raw.extra && raw.extra.length) {
+    raw.extra
+      .slice()
+      .sort(function(a, b){ return a.name.localeCompare(b.name); })
+      .forEach(function(e){
+        var opt = document.createElement('option');
+        opt.value = raw.extra.indexOf(e);
+        opt.textContent = e.name;
+        pick.appendChild(opt);
+      });
+    document.getElementById('trendPickWrap').style.display = '';
+    pick.addEventListener('change', function(){
+      chart.data.datasets = chart.data.datasets.filter(function(d){ return !d._picked; });
+      if (pick.value !== '') {
+        var ds = styleDataset(Object.assign({ _picked: true }, raw.extra[+pick.value].dataset));
+        chart.data.datasets.unshift(ds);
+      }
+      chart.update();
+    });
+  }
+
+  // Re-colour when the site's dark-mode toggle flips body.dark.
+  if (chart) {
+    new MutationObserver(function(){
+      var t = theme();
+      chart.data.datasets.forEach(styleDataset);
+      chart.options.plugins.legend.labels.color = t.ink;
+      chart.options.scales.x.ticks.color = t.ink;
+      chart.options.scales.y.ticks.color = t.ink;
+      chart.options.scales.y.grid.color = t.grid;
+      chart.update('none');
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  document.querySelectorAll('.trend-tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.trend-tab').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      var view = btn.dataset.view;
+      document.getElementById('trendChartView').style.display = view === 'chart' ? '' : 'none';
+      document.getElementById('trendTableView').style.display  = view === 'table' ? '' : 'none';
+    });
+  });
+})();
+</script>
+{% endif %}
+
+{% if request.user.is_authenticated %}
+<script>
+(function(){
+  var btn = document.getElementById('shortlistBtn');
+  if (!btn) return;
+  var csrf = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+  btn.addEventListener('click', function(){
+    btn.disabled = true;
+    fetch('/accounts/shortlist/toggle/' + btn.dataset.courseId + '/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf },
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      var label = document.getElementById('shortlistLabel');
+      if (data.full) {
+        cnToast(data.message, 'warning');
+        return;
+      }
+      if (data.shortlisted) {
+        label.textContent = 'In Shortlist';
+        btn.classList.replace('btn-light', 'btn-warning');
+      } else {
+        label.textContent = '+ Add to Shortlist';
+        btn.classList.replace('btn-warning', 'btn-light');
+      }
+    })
+    .catch(function(){})
+    .finally(function(){ btn.disabled = false; });
+  });
+})();
+
+// Save Course button — intercept form submit, use fetch
+(function(){
+  var form = document.getElementById('saveCourseForm');
+  if (!form) return;
+  var csrf = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+  var btn = document.getElementById('saveCourseBtn');
+  var label = document.getElementById('saveLabel');
+  var icon = document.getElementById('saveIcon');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    btn.disabled = true;
+    fetch(form.action, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf },
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (data.saved) {
+        label.textContent = 'Saved';
+        icon.className = 'fas fa-bookmark me-1';
+      } else {
+        label.textContent = 'Save Course';
+        icon.className = 'far fa-bookmark me-1';
+      }
+      // Show brief toast
+      var toast = document.createElement('div');
+      toast.textContent = data.message;
+      toast.style.cssText = 'position:fixed;bottom:1.5rem;right:1.5rem;background:#1e3a8a;color:#fff;padding:0.6rem 1.2rem;border-radius:0.5rem;font-size:0.85rem;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.25);';
+      document.body.appendChild(toast);
+      setTimeout(function(){ toast.remove(); }, 2500);
+    })
+    .catch(function(){})
+    .finally(function(){ btn.disabled = false; });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

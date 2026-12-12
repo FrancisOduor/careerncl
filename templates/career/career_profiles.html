@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% load custom_filters static %}
+{% block title %}Career Ideas for KCSE Students: KUCCPS Pathways in Kenya | CareerNext{% endblock %}
+
+{% block meta %}<meta name="description" content="Explore real careers in Kenya in plain language: what each job actually involves, what it pays, and which KUCCPS courses and grades get you there.">{% endblock %}
+
+{% block content %}
+{% if user.is_staff %}
+<div class="container mt-3">
+  <a href="{% url 'career:career_profile_manage' %}" class="btn btn-outline-primary btn-sm">
+    <i class="fas fa-cog me-1"></i>Manage Career Profiles
+  </a>
+</div>
+{% endif %}
+<style>
+/* ── Hero ── */
+.careers-hero {
+  background: #0f172a;
+  padding: 3.5rem 0 2.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.careers-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(99,102,241,0.3);
+  pointer-events: none;
+}
+.hero-search {
+  background: rgba(255,255,255,0.12);
+  border: 1.5px solid rgba(255,255,255,0.25);
+  border-radius: 50px;
+  padding: 0.6rem 1.25rem;
+  color: #fff;
+  font-size: 0.95rem;
+  width: 100%;
+  max-width: 480px;
+  transition: border-color 0.2s;
+}
+.hero-search::placeholder { color: rgba(255,255,255,0.6); }
+.hero-search:focus { outline: none; border-color: rgba(255,255,255,0.6); background: rgba(255,255,255,0.18); }
+
+/* ── Sector tabs ── */
+.sector-tabs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 1rem 0 0.5rem;
+  scrollbar-width: none;
+}
+.sector-tabs::-webkit-scrollbar { display: none; }
+.sector-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 50px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  border: 1.5px solid #e2e8f0;
+  color: #64748b;
+  background: #fff;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.sector-tab:hover { border-color: var(--primary); color: var(--primary); background: #eef2ff; }
+.sector-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* ── Career cards ── */
+.career-card {
+  background: #fff;
+  border-radius: 16px;
+  border: 1.5px solid #f1f5f9;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.career-card:hover {
+  box-shadow: 0 16px 40px rgba(30,58,138,0.12);
+  border-color: #c7d2fe;
+}
+.career-card-banner {
+  /* --tint / --ink come from .sector-* in style.css */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.career-icon-tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.16);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: rgba(255,255,255,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  border: 1px solid rgba(255,255,255,0.28);
+  opacity: 0.7;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.career-card:hover .career-icon-tile { opacity: 1; transform: scale(1.06); }
+.career-card-body { padding: 1.1rem; flex: 1; display: flex; flex-direction: column; }
+.demand-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 50px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+body.dark .career-card { background: var(--surface); border-color: transparent; }
+
+/* Demand badge colours */
+.demand-very_high { background: #dcfce7; color: #166534; }
+.demand-high      { background: #dbeafe; color: #1e40af; }
+.demand-medium    { background: #fef9c3; color: #854d0e; }
+.demand-low       { background: #f1f5f9; color: #475569; }
+
+/* Dark mode: page-local light palette mapped to One UI tokens */
+body.dark .sector-tab { border-color: transparent; background: var(--surface); color: var(--text-2); }
+body.dark .sector-tab:hover { background: rgba(92,157,255,0.14); }
+body.dark .career-card:hover { border-color: rgba(92,157,255,0.45); }
+body.dark .demand-very_high { background: rgba(52,199,89,0.14); color: #5fd88a; }
+body.dark .demand-high { background: rgba(92,157,255,0.14); color: var(--primary-light); }
+body.dark .demand-medium { background: rgba(255,179,64,0.14); }
+body.dark .demand-low { background: var(--surface-2); color: var(--text-2); }
+</style>
+
+<!-- Hero -->
+<div class="careers-hero photo-hero" style="--photo:url('{% static 'images/photos/campus-study.webp' %}');--photo-sm:url('{% static 'images/photos/campus-study-800.webp' %}');">
+  <div class="container position-relative">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge rounded-pill" style="background:rgba(99,102,241,0.3);color:#c7d2fe;font-size:0.72rem;font-weight:600;">
+            CAREER IDEAS
+          </span>
+          <span class="text-white-50 small">{{ page_obj.paginator.count }} career{% if page_obj.paginator.count != 1 %}s{% endif %} to explore</span>
+        </div>
+        <h1 class="fw-900 text-white mb-2" style="font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15;">
+          Discover Your<br>
+          <span style="color:#c7d2fe;">
+            Perfect Career Path
+          </span>
+        </h1>
+        <p class="text-white-75 mb-4" style="font-size:1rem;max-width:480px;">
+          Explore 27+ real Kenyan careers with salary data, educational pathways,
+          and job market outlook, all tailored to KCSE graduates.
+        </p>
+        <form method="GET" id="searchForm" class="d-flex gap-2 flex-wrap">
+          {% if active_sector %}<input type="hidden" name="sector" value="{{ active_sector }}">{% endif %}
+          {% if active_demand %}<input type="hidden" name="demand" value="{{ active_demand }}">{% endif %}
+          <input type="text" name="q" aria-label="Search careers" data-suggest="careers" class="hero-search" placeholder="Search careers e.g. Doctor, Engineer…" value="{{ query }}">
+          {% if query %}
+          <a href="{% url 'career:career_profiles' %}{% if active_sector %}?sector={{ active_sector }}{% endif %}"
+             class="btn btn-sm" style="background:rgba(255,255,255,0.15);color:#fff;border-radius:50px;border:1.5px solid rgba(255,255,255,0.3);">
+            <i class="fas fa-times me-1"></i>Clear
+          </a>
+          {% endif %}
+        </form>
+      </div>
+      <div class="col-lg-5 d-none d-lg-flex justify-content-end">
+        <div class="d-flex flex-wrap gap-2 justify-content-end" style="max-width:320px;">
+          {% for sv, label, icon in sector_tabs|slice:"1:7" %}
+          <a href="?sector={{ sv }}" class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none"
+             style="background:rgba(255,255,255,0.1);color:#e0e7ff;font-size:0.8rem;font-weight:600;border:1px solid rgba(255,255,255,0.15);">
+            <i class="{{ icon }}"></i> {{ label }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Sector filter tabs -->
+    <div class="sector-tabs mt-3">
+      {% for val, label, icon in sector_tabs %}
+      <a href="?sector={{ val }}{% if query %}&q={{ query }}{% endif %}"
+         class="sector-tab {% if active_sector == val %}active{% endif %}">
+        <i class="{{ icon }}"></i>{{ label }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="container py-4">
+
+  <!-- Quiz prompt: first thing under the hero -->
+  <div class="quiz-prompt d-flex flex-wrap align-items-center justify-content-between gap-3 p-4 mb-4 rounded-4"
+       style="background:#1e3a8a;color:#fff;box-shadow:0 10px 28px rgba(30,58,138,0.28);">
+    <div class="d-flex align-items-center gap-3">
+      <span class="d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+            style="width:52px;height:52px;background:#fff;color:#1e3a8a;font-size:1.4rem;">
+        <i class="fas fa-clipboard-list" aria-hidden="true"></i>
+      </span>
+      <div>
+        <div class="fw-800" style="font-size:1.15rem;line-height:1.25;color:#fff;">Not sure which career fits you?</div>
+        <div style="font-size:0.9rem;color:rgba(255,255,255,0.92);">Answer 10 quick questions and see the careers that match you. It takes about 3 minutes.</div>
+      </div>
+    </div>
+    <a href="{% url 'career:quiz' %}" class="btn btn-lg fw-bold rounded-pill px-5"
+       style="background:#22c55e;color:#052e16;border:0;">Take the Quiz <i class="fas fa-arrow-right ms-2"></i></a>
+  </div>
+
+  <!-- Demand filter + results count row -->
+  <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <p class="text-muted small mb-0">
+      Showing <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong> of
+      <strong>{{ page_obj.paginator.count }}</strong>
+      career{% if page_obj.paginator.count != 1 %}s{% endif %}
+      {% if active_sector %} in <strong>{{ active_sector|title }}</strong>{% endif %}
+      {% if query %} matching "<strong>{{ query }}</strong>"{% endif %}
+    </p>
+    <div class="ms-auto d-flex gap-2 flex-wrap">
+      {% for val, label in demand_choices %}
+      <a href="?demand={{ val }}{% if active_sector %}&sector={{ active_sector }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+         class="btn btn-sm {% if active_demand == val %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+         style="border-radius:50px;font-size:0.75rem;">
+        {{ label }} Demand
+      </a>
+      {% endfor %}
+      {% if active_demand %}
+      <a href="?{% if active_sector %}sector={{ active_sector }}&{% endif %}{% if query %}q={{ query }}{% endif %}"
+         class="btn btn-sm btn-outline-danger" style="border-radius:50px;font-size:0.75rem;">
+        <i class="fas fa-times me-1"></i>Clear Demand
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Career cards grid -->
+  {% if page_obj.object_list %}
+  <div class="row g-4" id="career-profile-grid">
+    {% include 'career/_career_profile_items_partial.html' %}
+  </div>
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="fas fa-search fa-3x text-muted mb-3 d-block"></i>
+    <h5 class="text-muted fw-bold">No careers found</h5>
+    <p class="text-muted small mb-3">
+      {% if query or active_demand or active_sector %}
+        Try adjusting your filters or search terms.
+      {% else %}
+        No career profiles have been added yet.
+      {% endif %}
+    </p>
+    <a href="{% url 'career:career_profiles' %}" class="btn btn-primary px-4 rounded-pill">
+      <i class="fas fa-th me-2"></i>Show All Careers
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- Quiz CTA banner -->
+  <div class="mt-5 p-4 rounded-3 text-center text-white position-relative overflow-hidden"
+       style="background:#1e3a8a;">
+    <div style="position:absolute;inset:0;background:rgba(129,140,248,0.25);pointer-events:none;"></div>
+    <div class="position-relative">
+      <i class="fas fa-clipboard-list fa-2x mb-2 d-block" style="color:#a5b4fc;"></i>
+      <h4 class="fw-800 mb-1">Not sure which career fits you?</h4>
+      <p class="text-white-75 mb-3" style="font-size:0.9rem;">
+        Take our 10-question Career Quiz and get matched to the careers that suit your personality and strengths.
+      </p>
+      <a href="{% url 'career:quiz' %}" class="btn btn-light fw-700 px-5 rounded-pill">
+        <i class="fas fa-magic me-2"></i>Take the Quiz
+      </a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-submit search on Enter
+document.querySelector('.hero-search')?.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('searchForm').submit();
+  }
+});
+</script>
+{% endblock %}

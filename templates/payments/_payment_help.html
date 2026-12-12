@@ -1,0 +1,84 @@
+{% load static %}
+{% comment %}
+  "Paid but still locked?" recovery panel, shared by every payment surface.
+  Params: feature (required), theme ("dark" | "light", default light),
+          success_url (optional; default reloads the page), open (optional bool).
+  On success it fires a cancelable `payment:unlocked` event on document
+  (detail: {feature}); call preventDefault() to handle it yourself.
+{% endcomment %}
+<details class="pay-help pay-scope" data-feature="{{ feature }}"
+         data-success-url="{{ success_url|default:'' }}"
+         data-url="{% url 'payments:verify_by_transaction_code' %}" data-csrf="{{ csrf_token }}"
+         {% if open %}open{% endif %}>
+    <summary>
+        <span class="pay-help-q"><i class="bi bi-life-preserver" aria-hidden="true"></i> Paid but still locked?</span>
+        <span class="pay-help-hint">Fix it here</span>
+    </summary>
+    <div class="pay-help-body">
+        <ol class="pay-help-steps">
+            <li><strong>Give it a minute.</strong> M-Pesa confirmations can take 1&ndash;2 minutes. Keep this page open.</li>
+            <li><strong>Enter your M-Pesa code.</strong> Use the SMS from <b>M-PESA</b> (Safaricom), not the IntaSend message. The code is the 10 letters and numbers at the start, e.g. <b>TGH4ABC123</b>. You can paste the whole SMS.</li>
+        </ol>
+        <form class="pay-help-form" novalidate>
+            <input type="text" class="pay-help-input" name="mpesa_code" aria-label="M-Pesa code from your SMS"
+                   placeholder="e.g. TGH4ABC123" autocomplete="off" autocapitalize="characters"
+                   spellcheck="false" enterkeyhint="done">
+            <button type="submit" class="pay-help-btn">Verify</button>
+        </form>
+        <p class="pay-help-msg" role="status" aria-live="polite"></p>
+        <div class="pay-help-contact">
+            <span>Still stuck? We'll sort it out:</span>
+            {% if payment_support.whatsapp %}
+            <a href="https://wa.me/{{ payment_support.whatsapp }}?text={{ 'Hi CareerNext, I paid but my access is still locked. My account email is '|urlencode }}{{ request.user.email|urlencode }}"
+               target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+            {% endif %}
+            {% if payment_support.email %}
+            <a href="mailto:{{ payment_support.email }}?subject={{ 'Paid but still locked'|urlencode }}&body={{ 'Account email: '|urlencode }}{{ request.user.email|urlencode }}%0AM-Pesa%20code%3A%20%0AWhat%20I%20paid%20for%3A%20"><i class="bi bi-envelope" aria-hidden="true"></i> {{ payment_support.email }}</a>
+            {% endif %}
+            <a href="{% url 'payments:payment_history' %}"><i class="bi bi-receipt" aria-hidden="true"></i> My payments</a>
+        </div>
+    </div>
+</details>
+
+<link rel="stylesheet" href="{% static 'css/payments.css' %}">
+
+<script src="{% static 'js/payment_polling.js' %}"></script>
+<script>
+(function () {
+    document.querySelectorAll('.pay-help:not([data-bound])').forEach(function (box) {
+        box.setAttribute('data-bound', '1');
+        var form = box.querySelector('.pay-help-form');
+        var input = box.querySelector('.pay-help-input');
+        var btn = box.querySelector('.pay-help-btn');
+        var msg = box.querySelector('.pay-help-msg');
+
+        function say(text, kind) { msg.textContent = text; msg.className = 'pay-help-msg is-' + kind; }
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var code = (input.value || '').trim();
+            if (!code) { say('Enter the code from your M-Pesa SMS.', 'err'); input.focus(); return; }
+            btn.disabled = true;
+            say('Checking with M-Pesa…', 'info');
+            var d = await submitMpesaCode(box.dataset.url, box.dataset.csrf, box.dataset.feature, code);
+            btn.disabled = false;
+            if (d.status === 'completed') {
+                say(d.message || 'Payment verified! Unlocking…', 'ok');
+                var evt = new CustomEvent('payment:unlocked', { cancelable: true, detail: { feature: box.dataset.feature } });
+                if (document.dispatchEvent(evt)) {
+                    setTimeout(function () {
+                        if (box.dataset.successUrl) window.location.href = box.dataset.successUrl;
+                        else window.location.reload();
+                    }, 1200);
+                }
+            } else if (d.status === 'under_review') {
+                say(d.message, 'info');
+                input.disabled = true;
+                btn.disabled = true;
+            } else {
+                say(d.message || 'We could not verify that code.', 'err');
+            }
+        });
+    });
+})();
+</script>

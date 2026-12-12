@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>{{ subject|default:"CareerNext" }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:'Segoe UI',Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;">
+
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;padding:40px 16px;">
+    <tr>
+      <td align="center">
+
+        <!-- Card -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0"
+               style="max-width:600px;width:100%;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,0.10);">
+
+          <!-- ── HEADER ── -->
+          <tr>
+            <td style="background:#0f172a;padding:32px 40px 28px;text-align:center;">
+              <!--[if !mso]><!-->
+              <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 10px;">
+                <tr><td align="center">
+                  <svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;border-radius:12px;">
+                    <rect width="64" height="64" fill="#1e3a8a"/>
+                    <path d="M0 64 L17 34 L23 40 L31 23 L34.5 28 L39 17 L64 59 L64 64 Z" fill="#ffffff"/>
+                    <path d="M39 17 L64 59 L64 64 L45 64 L41.5 38 Z" fill="#b9ccf4"/>
+                    <path d="M24 64 L38.5 56.5 L29.5 49 L38.5 41.5 L37 32" fill="none" stroke="#16a34a" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M39 18 V6.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M39.7 6 L50 9.4 L39.7 12.8 Z" fill="#22c55e"/>
+                  </svg>
+                </td></tr>
+              </table>
+              <!--<![endif]-->
+              <div style="font-size:24px;font-weight:900;letter-spacing:-0.5px;line-height:1;">
+                <span style="color:#ffffff;">Career</span><span style="color:#4ade80;">Next</span>
+              </div>
+              <div style="color:rgba(255,255,255,0.4);font-size:11px;margin-top:4px;letter-spacing:0.1em;text-transform:uppercase;">
+                Kenya's #1 Course &amp; Career Platform
+              </div>
+            </td>
+          </tr>
+
+          <!-- ── BANNER ── -->
+          {% if banner_label %}
+          <tr>
+            <td style="background:{{ banner_color_hex }};padding:16px 40px;text-align:center;">
+              <span style="color:#ffffff;font-size:16px;font-weight:800;letter-spacing:0.01em;">{{ banner_label }}</span>
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- ── BODY ── -->
+          <tr>
+            <td style="background:#ffffff;padding:36px 40px 28px;">
+
+              {% if heading %}
+              <h1 style="margin:0 0 6px;font-size:22px;font-weight:900;color:#1e293b;line-height:1.2;">{{ heading }}</h1>
+              {% endif %}
+
+              {% if greeting %}
+              <p style="margin:0 0 20px;font-size:15px;color:#1e293b;font-weight:600;">{{ greeting }}</p>
+              {% endif %}
+
+              {% for line in body_lines %}
+              <p style="margin:0 0 16px;font-size:15px;color:#475569;line-height:1.75;">{{ line }}</p>
+              {% endfor %}
+
+              <!-- ── INFO TABLE ── -->
+              {% if table_rows %}
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                     style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;overflow:hidden;margin:8px 0 24px;">
+                {% for row in table_rows %}
+                <tr>
+                  <td style="padding:14px 20px;{% if not forloop.last %}border-bottom:1px solid #e2e8f0;{% endif %}">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+                      <td style="font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;width:40%;">{{ row.label }}</td>
+                      <td align="right" style="font-size:14px;color:{% if row.highlight %}#16a34a{% else %}#1e293b{% endif %};font-weight:{% if row.highlight %}900{% else %}700{% endif %};">{{ row.value }}</td>
+                    </tr></table>
+                  </td>
+                </tr>
+                {% endfor %}
+              </table>
+              {% endif %}
+
+              <!-- ── CTA BUTTON ── -->
+              {% if cta_url %}
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
+                <tr>
+                  <td align="center">
+                    <a href="{{ cta_url }}"
+                       style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:800;padding:14px 36px;border-radius:10px;letter-spacing:0.02em;">
+                      {{ cta_label|default:"Open CareerNext →" }}
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              {% endif %}
+
+              {% if note %}
+              <p style="margin:0;font-size:13px;color:#94a3b8;line-height:1.7;border-top:1px solid #f1f5f9;padding-top:20px;">
+                {{ note }}
+              </p>
+              {% endif %}
+
+            </td>
+          </tr>
+
+          <!-- ── FOOTER ── -->
+          <tr>
+            <td style="background:#f8fafc;border-top:1.5px solid #e2e8f0;padding:24px 40px;text-align:center;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" style="padding-bottom:10px;">
+                    <span style="font-size:15px;font-weight:900;letter-spacing:-0.3px;">
+                      <span style="color:#1e293b;">Career</span><span style="color:#16a34a;">Next</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding-bottom:4px;">
+                    <span style="font-size:13px;color:#64748b;">
+                      Questions?&nbsp;
+                      <a href="mailto:support@careernext.co.ke" style="color:#2563eb;text-decoration:none;font-weight:600;">support@careernext.co.ke</a>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding-bottom:14px;">
+                    <a href="https://www.careernext.co.ke" style="font-size:13px;color:#2563eb;text-decoration:none;">careernext.co.ke</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center">
+                    <span style="font-size:11px;color:#cbd5e1;line-height:1.7;">
+                      &copy; {{ year }} CareerNext &mdash; Kenya's Course &amp; Career Placement Platform<br>
+                      {% if user_email %}This email was sent to <span style="color:#94a3b8;">{{ user_email }}</span>.{% endif %}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

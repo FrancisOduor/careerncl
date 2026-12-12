@@ -1,0 +1,23 @@
+{# HTMX partial — returned when HX-Request header is present on page 1 / search #}
+{% load static %}
+
+{% if institutions %}
+  <p class="text-muted mb-3" id="results-count">
+    {% if q %}
+      <strong>{{ page_obj.paginator.count }}</strong> result{{ page_obj.paginator.count|pluralize }} for "<strong>{{ q }}</strong>"
+    {% else %}
+      <strong>{{ page_obj.paginator.count }}</strong> institution{{ page_obj.paginator.count|pluralize }}
+    {% endif %}
+  </p>
+  <div class="row g-3" id="institution-grid">
+    {% include 'institutions/_institution_items_partial.html' %}
+  </div>
+{% else %}
+  <div class="text-center py-5 text-muted" id="institution-grid">
+    <i class="fas fa-university fa-3x mb-3 opacity-40"></i>
+    <h5>No institutions found{% if q %} for "{{ q }}"{% endif %}</h5>
+    {% if q %}
+    <p class="small">Try a different name or <a href="?">browse all</a>.</p>
+    {% endif %}
+  </div>
+{% endif %}

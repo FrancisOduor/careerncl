@@ -1,0 +1,384 @@
+{% extends "analytics/base_analytics.html" %}
+{% block analytics_title %}Page Analytics{% endblock %}
+{% block page_title %}Page Analytics{% endblock %}
+{% block page_subtitle %}Every page hit tracked by the server, last {{ days }} days{% endblock %}
+
+{% block extra_css %}
+<style>
+.badge-ok   { background: var(--green-lt); color: var(--green); }
+.badge-warn { background: var(--amber-lt); color: var(--amber); }
+.badge-err  { background: var(--red-lt);   color: var(--red);   }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<div class="day-pills">
+  {% for d in day_options %}
+  <a href="?days={{ d }}" class="day-pill{% if days == d %} active{% endif %}">{% if d == 1 %}24h{% else %}{{ d }}d{% endif %}</a>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block analytics_content %}
+
+<!-- Visits: registered vs guest -->
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Total Visits ({{ days }}d)</div>
+    <div class="kpi-val">{{ total_sessions }}</div>
+    <div class="kpi-sub">human browser sessions</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-label">Registered Visits</div>
+    <div class="kpi-val">{{ visits_registered }}</div>
+    <div class="kpi-sub">{{ registered_pct }}% · {{ unique_registered }} unique users</div>
+  </div>
+  <div class="kpi amber">
+    <div class="kpi-label">Guest Visits</div>
+    <div class="kpi-val">{{ visits_guest }}</div>
+    <div class="kpi-sub">{{ guest_pct }}% · not logged in</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Visits Today</div>
+    <div class="kpi-val">{{ visits_today }}</div>
+    <div class="kpi-sub">registered + guest</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Visits All Time</div>
+    <div class="kpi-val">{{ visits_all_time }}</div>
+    <div class="kpi-sub">since tracking began</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Daily Visits — Registered vs Guest</div>
+  <div class="chart-box h220"><canvas id="visitChart"></canvas></div>
+</div>
+
+<!-- Session / time-on-site hero card -->
+<div class="card" style="background:#1e3a8a;color:#fff;margin-bottom:1.25rem;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.75;margin-bottom:.3rem;">Avg Time on Site</div>
+      <div style="font-size:3rem;font-weight:900;line-height:1;letter-spacing:-.03em;">{{ avg_duration_str }}</div>
+      <div style="font-size:.8rem;opacity:.7;margin-top:.4rem;">sessions with 2+ pages · last {{ days }} days</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem 1.5rem;">
+      <div>
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;opacity:.7;">Sessions</div>
+        <div style="font-size:1.6rem;font-weight:800;">{{ total_sessions }}</div>
+      </div>
+      <div>
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;opacity:.7;">Bounce Rate</div>
+        <div style="font-size:1.6rem;font-weight:800;">{{ bounce_rate }}%</div>
+      </div>
+      <div>
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;opacity:.7;">Single-page</div>
+        <div style="font-size:1.6rem;font-weight:800;">{{ bounce_sessions }}</div>
+      </div>
+      <div>
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;opacity:.7;">Engaged (5+ pages)</div>
+        <div style="font-size:1.6rem;font-weight:800;">{{ engaged_sessions }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Total Hits</div>
+    <div class="kpi-val">{{ total_hits|default:0 }}</div>
+    <div class="kpi-sub">inc. bots</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-label">Human Hits</div>
+    <div class="kpi-val">{{ human_hits|default:0 }}</div>
+    <div class="kpi-sub">excl. bots</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Bot Hits</div>
+    <div class="kpi-val">{{ bot_hits|default:0 }}</div>
+    <div class="kpi-sub">crawlers / scrapers</div>
+  </div>
+  <div class="kpi amber">
+    <div class="kpi-label">4xx Errors</div>
+    <div class="kpi-val">{{ errors_4xx|default:0 }}</div>
+    <div class="kpi-sub">Not found / forbidden</div>
+  </div>
+  <div class="kpi red">
+    <div class="kpi-label">5xx Errors</div>
+    <div class="kpi-val">{{ errors_5xx|default:0 }}</div>
+    <div class="kpi-sub">Server errors</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Hits Today</div>
+    <div class="kpi-val">{{ hits_today|default:0 }}</div>
+    <div class="kpi-sub">human only</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Avg Response</div>
+    <div class="kpi-val">{{ avg_ms }} ms</div>
+    <div class="kpi-sub">server time</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Daily Page Hits (Human)</div>
+  <div class="chart-box h220"><canvas id="hitChart"></canvas></div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">Session Duration Distribution</div>
+    <div class="chart-box h220"><canvas id="durChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Device Breakdown</div>
+    <div class="chart-box h220"><canvas id="deviceChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Status Code Breakdown</div>
+    <table class="tbl">
+      <thead><tr><th>Code</th><th>Hits</th></tr></thead>
+      <tbody>
+        {% for s in status_dist %}
+        <tr>
+          <td>
+            {% if s.status_code >= 500 %}<span class="badge badge-err">{{ s.status_code }}</span>
+            {% elif s.status_code >= 400 %}<span class="badge badge-warn">{{ s.status_code }}</span>
+            {% else %}<span class="badge badge-ok">{{ s.status_code }}</span>{% endif %}
+          </td>
+          <td>{{ s.n }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="2" style="color:var(--muted);">No data</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if top_counties or top_countries %}
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">
+      🇰🇪 Kenyan Counties
+      <span style="font-size:.73rem;font-weight:400;color:var(--muted);margin-left:.5rem;">{{ kenya_sessions }} Kenya sessions / {{ total_geo }} geo-tagged</span>
+    </div>
+    {% if top_counties %}
+    <canvas id="countyChart" style="max-height:360px;"></canvas>
+    <div style="margin-top:1rem;overflow-x:auto;">
+      <table class="tbl">
+        <thead><tr><th>#</th><th>County</th><th>Sessions</th><th>Share</th></tr></thead>
+        <tbody>
+          {% for c in top_counties %}
+          <tr>
+            <td style="color:var(--muted);">{{ forloop.counter }}</td>
+            <td class="name">{{ c.region }}</td>
+            <td>{{ c.n }}</td>
+            <td>
+              {% if kenya_sessions %}
+              <div style="display:flex;align-items:center;gap:.4rem;">
+                <div style="flex:1;height:6px;background:var(--border);border-radius:3px;min-width:60px;">
+                  <div style="height:6px;background:var(--blue);border-radius:3px;width:{% widthratio c.n kenya_sessions 100 %}%;"></div>
+                </div>
+                <span style="font-size:.72rem;color:var(--muted);white-space:nowrap;">{% widthratio c.n kenya_sessions 100 %}%</span>
+              </div>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="color:var(--muted);font-size:.82rem;padding:1rem 0;">No Kenya county data yet, install the GeoLite2-City database to enable this.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">🌍 Countries</div>
+    {% if top_countries %}
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Country</th><th>Sessions</th></tr></thead>
+      <tbody>
+        {% for c in top_countries %}
+        <tr>
+          <td style="color:var(--muted);">{{ forloop.counter }}</td>
+          <td class="name">{{ c.country }}</td>
+          <td>{{ c.n }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:var(--muted);font-size:.82rem;padding:1rem 0;">No geo data yet, install the GeoLite2-City database to enable this.</p>
+    {% endif %}
+
+    {% if not total_geo %}
+    <div style="margin-top:1rem;padding:.85rem 1rem;background:var(--amber-lt);border:1px solid var(--amber-bd);border-radius:8px;font-size:.78rem;color:#92400e;">
+      <strong>Setup required:</strong> Download <code>GeoLite2-City.mmdb</code> from
+      <a href="https://dev.maxmind.com/geoip/geolite2-free-geolocation-data" target="_blank" rel="noopener">maxmind.com</a>
+      (free) and place it in <code>geoip/</code> at the project root, or set the <code>GEOIP_PATH</code> env var.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-title">Top Pages (Human, last {{ days }}d)</div>
+  <div style="overflow-x:auto;">
+    <table class="tbl">
+      <thead><tr><th>Path</th><th>Hits</th><th>Unique Sessions</th><th>Avg ms</th><th>Errors</th></tr></thead>
+      <tbody>
+        {% for p in top_pages %}
+        <tr>
+          <td class="name">{{ p.path }}</td>
+          <td>{{ p.hits }}</td>
+          <td>{{ p.unique_sessions }}</td>
+          <td>{{ p.avg_ms|floatformat:0 }}</td>
+          <td>{% if p.errors %}<span class="badge badge-err">{{ p.errors }}</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5" style="color:var(--muted);">No data yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Slow Pages (&gt;2 s avg)</div>
+  <table class="tbl">
+    <thead><tr><th>Path</th><th>Occurrences</th><th>Avg ms</th></tr></thead>
+    <tbody>
+      {% for p in slow_pages %}
+      <tr>
+        <td class="name">{{ p.path }}</td>
+        <td>{{ p.n }}</td>
+        <td><span class="badge badge-warn">{{ p.avg_ms|floatformat:0 }}</span></td>
+      </tr>
+      {% empty %}<tr><td colspan="3" style="color:var(--muted);">No slow pages 🎉</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">Error Pages (4xx / 5xx)</div>
+  <table class="tbl">
+    <thead><tr><th>Path</th><th>Code</th><th>Count</th></tr></thead>
+    <tbody>
+      {% for e in error_pages %}
+      <tr>
+        <td class="name">{{ e.path }}</td>
+        <td>{% if e.status_code >= 500 %}<span class="badge badge-err">{{ e.status_code }}</span>
+            {% else %}<span class="badge badge-warn">{{ e.status_code }}</span>{% endif %}</td>
+        <td>{{ e.n }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="3" style="color:var(--muted);">No errors 🎉</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">Recent Errors</div>
+  <div style="overflow-x:auto;">
+    <table class="tbl">
+      <thead><tr><th>Time</th><th>Code</th><th>Method</th><th>Path</th><th>IP</th><th>Referrer</th></tr></thead>
+      <tbody>
+        {% for e in recent_errors %}
+        <tr>
+          <td>{{ e.created_at|date:"d M H:i" }}</td>
+          <td>{% if e.status_code >= 500 %}<span class="badge badge-err">{{ e.status_code }}</span>
+              {% else %}<span class="badge badge-warn">{{ e.status_code }}</span>{% endif %}</td>
+          <td>{{ e.method }}</td>
+          <td class="name">{{ e.path }}</td>
+          <td>{{ e.ip|default:"—" }}</td>
+          <td class="name" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ e.referrer|default:"—" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="6" style="color:var(--muted);">No errors 🎉</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+const labels = {{ chart_labels|js_json }};
+new Chart(document.getElementById('visitChart'), {
+  type: 'bar',
+  data: { labels,
+    datasets: [
+      { label: 'Registered', data: {{ chart_visit_reg|js_json }},   backgroundColor: '#16a34a' },
+      { label: 'Guest',      data: {{ chart_visit_guest|js_json }}, backgroundColor: '#d97706' }
+    ]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'bottom' } },
+    scales:{ x:{ stacked:true }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } }
+});
+
+new Chart(document.getElementById('hitChart'), {
+  type: 'line',
+  data: { labels,
+    datasets: [{ label: 'Hits', data: {{ chart_hits|js_json }},
+      borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.08)',
+      tension:.35, fill:true, pointRadius:2 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{ y:{ beginAtZero:true, ticks:{ precision:0 } } } }
+});
+
+const deviceLabels = {{ chart_device_labels|js_json }};
+const deviceData   = {{ chart_device_data|js_json }};
+const COLORS = ['#2563eb','#16a34a','#d97706','#7c3aed','#0891b2','#dc2626'];
+new Chart(document.getElementById('deviceChart'), {
+  type: 'doughnut',
+  data: { labels: deviceLabels,
+    datasets: [{ data: deviceData, backgroundColor: COLORS.slice(0, deviceLabels.length), borderWidth:2 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'right' } } }
+});
+
+{% if chart_county_labels %}
+const countyEl = document.getElementById('countyChart');
+if (countyEl) {
+  new Chart(countyEl, {
+    type: 'bar',
+    data: {
+      labels: {{ chart_county_labels|js_json }},
+      datasets: [{ label:'Sessions', data:{{ chart_county_data|js_json }},
+        backgroundColor:'rgba(37,99,235,.75)', borderRadius:4 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive:true,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ beginAtZero:true, ticks:{ precision:0 } } }
+    }
+  });
+}
+{% endif %}
+
+new Chart(document.getElementById('durChart'), {
+  type: 'bar',
+  data: { labels: {{ chart_dur_labels|js_json }},
+    datasets: [{ label:'Sessions', data:{{ chart_dur_data|js_json }},
+      backgroundColor:['#94a3b8','#60a5fa','#34d399','#a78bfa','#f59e0b'],
+      borderRadius:6 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false },
+      tooltip:{ callbacks:{ label: ctx => ' ' + ctx.raw + ' sessions' } }
+    },
+    scales:{ y:{ beginAtZero:true, ticks:{ precision:0 } } }
+  }
+});
+</script>
+{% endblock %}

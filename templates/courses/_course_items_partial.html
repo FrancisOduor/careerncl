@@ -1,0 +1,55 @@
+{% load static %}
+{% for course in courses %}
+<div class="col-12 col-md-6 col-xl-4">
+  <article class="crs-card">
+    <div class="crs-tags">
+      {% if course.qualification %}<span class="crs-tag crs-tag--qual">{{ course.qualification }}</span>{% endif %}
+      {% if course.cluster %}<span class="crs-tag" title="{{ course.cluster.name }}">Cluster {{ course.cluster.kuccps_number }}</span>{% endif %}
+      {% if course.minimum_mean_grade %}<span class="crs-tag crs-tag--grade">Min grade {{ course.minimum_mean_grade }}</span>{% endif %}
+    </div>
+    <h3 class="crs-title">
+      {% if course.category %}
+      <a href="{% url 'courses:course_detail' type_slug=course.course_type.slug category_slug=course.category.slug course_slug=course.slug %}"
+         class="crs-link" title="{{ course.name }}">{{ course.title|default:course.name }}</a>
+      {% else %}
+      <a href="{% url 'courses:course_detail_no_category' type_slug=course.course_type.slug course_slug=course.slug %}"
+         class="crs-link" title="{{ course.name }}">{{ course.title|default:course.name }}</a>
+      {% endif %}
+    </h3>
+    {% if course.show_full_name %}
+    <div class="crs-sub">{{ course.name }}</div>
+    {% endif %}
+    {% if course.category and not hide_category %}
+    <div class="crs-sub">{{ course.category.name }}</div>
+    {% endif %}
+    {% if course.description %}
+    <p class="crs-desc">{{ course.description|truncatewords:14 }}</p>
+    {% endif %}
+    <div class="crs-foot">
+      {% if course.n_institutions %}
+      <span><i class="fa-solid fa-building-columns"></i><b>{{ course.n_institutions }}</b> {% if course.course_type.slug == 'degree' %}universit{{ course.n_institutions|pluralize:"y,ies" }}{% else %}institution{{ course.n_institutions|pluralize }}{% endif %}</span>
+      {% endif %}
+      {% if course.cutoff_high is not None %}
+      <span title="{{ course.course_type.name }} cutoff range across institutions, out of 48 points">
+        <i class="fa-solid fa-chart-simple"></i>Cutoff <b>{{ course.cutoff_low|floatformat:1 }}{% if course.cutoff_low != course.cutoff_high %}–{{ course.cutoff_high|floatformat:1 }}{% endif %}</b>
+      </span>
+      {% endif %}
+      <i class="fa-solid fa-arrow-right crs-arrow" aria-hidden="true"></i>
+    </div>
+  </article>
+</div>
+{% endfor %}
+{% if page_obj.has_next %}
+<div id="load-more-sentinel" class="col-12 d-flex justify-content-center py-5"
+     hx-get="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if sort and sort != 'name' %}sort={{ sort }}&{% endif %}page={{ page_obj.next_page_number }}"
+     hx-trigger="intersect once"
+     hx-target="#load-more-sentinel"
+     hx-swap="outerHTML">
+  <div class="d-flex flex-column align-items-center gap-2 text-muted">
+    <div class="spinner-border spinner-border-sm text-primary" role="status">
+      <span class="visually-hidden">Loading…</span>
+    </div>
+    <span class="small">Loading more…</span>
+  </div>
+</div>
+{% endif %}
